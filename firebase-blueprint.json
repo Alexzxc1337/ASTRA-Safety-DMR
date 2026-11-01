@@ -1,0 +1,216 @@
+{
+  "entities": {
+    "WorkspaceState": {
+      "title": "WorkspaceState",
+      "description": "Synchronized daily manpower roster, activities, project metadata, and safety checklist items owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the authenticated user owning this workspace state.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Project name in the DMR header.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "dateFormatted": {
+          "type": "string",
+          "description": "Formatted date string for the DMR.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "weather": {
+          "type": "string",
+          "description": "Weather condition for the day.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "greeting": {
+          "type": "string",
+          "description": "Opening greeting line in the DMR.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "companyTag": {
+          "type": "string",
+          "description": "Company tag such as ACDC.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "totalPresent": {
+          "type": "number",
+          "description": "Total present headcount."
+        },
+        "dmrReportText": {
+          "type": "string",
+          "description": "Generated Daily Manpower Report text.",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "safetyGeneralNotes": {
+          "type": "string",
+          "description": "General walkthrough and toolbox talk notes.",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "workersPayload": {
+          "type": "string",
+          "description": "Serialized roster state bounded for offline-to-online sync.",
+          "minLength": 2,
+          "maxLength": 50000
+        },
+        "activitiesPayload": {
+          "type": "string",
+          "description": "Serialized activities state bounded for offline-to-online sync.",
+          "minLength": 2,
+          "maxLength": 30000
+        },
+        "safetyChecklistPayload": {
+          "type": "string",
+          "description": "Serialized safety checklist items (without large raw binaries) for cloud sync.",
+          "minLength": 2,
+          "maxLength": 50000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last sync."
+        }
+      },
+      "required": [
+        "ownerId",
+        "projectName",
+        "dateFormatted",
+        "weather",
+        "greeting",
+        "companyTag",
+        "totalPresent",
+        "dmrReportText",
+        "safetyGeneralNotes",
+        "workersPayload",
+        "activitiesPayload",
+        "safetyChecklistPayload",
+        "updatedAt"
+      ]
+    },
+    "SafetyInspectionLog": {
+      "title": "SafetyInspectionLog",
+      "description": "Archived daily workplace safety routine inspection record synced to the cloud.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the safety officer who created this log.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "logId": {
+          "type": "string",
+          "description": "Unique client log identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "savedAt": {
+          "type": "string",
+          "description": "Human-readable time when the inspection was saved.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "dateFormatted": {
+          "type": "string",
+          "description": "Report date text.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Name of the inspected project.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "officerName": {
+          "type": "string",
+          "description": "Name of the safety officer.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "weather": {
+          "type": "string",
+          "description": "Site weather during inspection.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "generalNotes": {
+          "type": "string",
+          "description": "General walkthrough and toolbox talk notes.",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "passedCount": {
+          "type": "number",
+          "description": "Number of compliant checklist items."
+        },
+        "actionCount": {
+          "type": "number",
+          "description": "Number of hazard/action-required items."
+        },
+        "totalItems": {
+          "type": "number",
+          "description": "Total number of checklist items inspected."
+        },
+        "totalPhotos": {
+          "type": "number",
+          "description": "Number of photos attached to findings."
+        },
+        "summaryText": {
+          "type": "string",
+          "description": "Formatted inspection summary report text.",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "logId",
+        "savedAt",
+        "dateFormatted",
+        "projectName",
+        "officerName",
+        "weather",
+        "generalNotes",
+        "passedCount",
+        "actionCount",
+        "totalItems",
+        "totalPhotos",
+        "summaryText",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{userId}": {
+      "schema": {
+        "$ref": "#/entities/WorkspaceState"
+      },
+      "description": "Per-user synchronized workspace state for DMR and safety checklist."
+    },
+    "/workspaces/{userId}/inspectionLogs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/SafetyInspectionLog"
+      },
+      "description": "Archived safety routine inspection logs belonging to a user's workspace."
+    }
+  }
+}

@@ -1,0 +1,20 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Serve existing files and directories directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Fallback all other requests to index.html for Single Page App routing
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# Ensure proper MIME types for PWA and assets
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType image/svg+xml .svg
+  AddType application/javascript .js
+</IfModule>
+
+# Prevent directory indexing
+Options -Indexes

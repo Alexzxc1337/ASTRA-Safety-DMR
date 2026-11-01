@@ -1,0 +1,690 @@
+{
+  "pinCode": "123456",
+  "lastSyncedAt": "03:45 PM",
+  "pinApproved": true,
+  "payload": {
+    "metadata": {
+      "greeting": "Good Morning ACDC",
+      "companyTag": "ACDC",
+      "projectName": "_VERTEX   CENTRAL",
+      "subject": "Daily Manpower Report",
+      "dateFormatted": "Nov.1,2026",
+      "weather": "SUNNY DAY",
+      "morningWeather": "SUNNY DAY",
+      "afternoonWeather": "SUNNY DAY"
+    },
+    "workers": [
+      {
+        "id": "w-michael",
+        "name": "michael",
+        "position": "Labor",
+        "roleLabel": "labor",
+        "status": "present",
+        "activityCode": "A",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-junry",
+        "name": "Junry",
+        "position": "Labor",
+        "roleLabel": "labor",
+        "status": "present",
+        "activityCode": "A",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-baring",
+        "name": "Baring",
+        "position": "Foreman",
+        "roleLabel": "Foreman",
+        "status": "present",
+        "activityCode": "B",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-ricky",
+        "name": "Ricky",
+        "position": "Welder",
+        "roleLabel": "welder",
+        "status": "present",
+        "activityCode": "B",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-dino",
+        "name": "Dino",
+        "position": "Labor",
+        "roleLabel": "labor",
+        "status": "present",
+        "activityCode": "B",
+        "subGroup": 2,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-marwin",
+        "name": "Marwin",
+        "position": "Installer",
+        "roleLabel": "installer",
+        "status": "present",
+        "activityCode": "B",
+        "subGroup": 2,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-jomar",
+        "name": "jomar",
+        "position": "Leadman/Installer",
+        "roleLabel": "leadman installer",
+        "status": "present",
+        "activityCode": "C",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-jesrill",
+        "name": "Jesrill",
+        "position": "Labor",
+        "roleLabel": "labor",
+        "status": "present",
+        "activityCode": "C",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-saturnino",
+        "name": "Saturnino",
+        "position": "Labor",
+        "roleLabel": "labor",
+        "status": "present",
+        "activityCode": "C",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-miro",
+        "name": "Miro",
+        "position": "Labor",
+        "roleLabel": "labor",
+        "status": "present",
+        "activityCode": "D",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-berto",
+        "name": "Berto",
+        "position": "Installer",
+        "roleLabel": "installer",
+        "status": "present",
+        "activityCode": "D",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-dennis",
+        "name": "DEnnis",
+        "position": "Sealant Applicator",
+        "roleLabel": "Sealant applicator",
+        "status": "present",
+        "activityCode": "E",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-bohol",
+        "name": "Bohol bazil key",
+        "position": "Warehouseman",
+        "roleLabel": "",
+        "status": "present",
+        "activityCode": "F",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-alex",
+        "name": "Alex",
+        "position": "Safety Officer II",
+        "roleLabel": "",
+        "status": "present",
+        "activityCode": "G",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-rj",
+        "name": "Rj",
+        "position": "Supervisor",
+        "roleLabel": "",
+        "status": "present",
+        "activityCode": "H",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-reneil",
+        "name": "Foreman Reneil",
+        "position": "Foreman",
+        "roleLabel": "",
+        "status": "present",
+        "activityCode": "H",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-alfi",
+        "name": "Alfi",
+        "position": "Project In charge",
+        "roleLabel": "",
+        "status": "present",
+        "activityCode": "I",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-carlo",
+        "name": "Carlo",
+        "position": "Skilled/Installer",
+        "roleLabel": "skilled installer",
+        "status": "present",
+        "activityCode": "A",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      },
+      {
+        "id": "w-ramon",
+        "name": "Ramon",
+        "position": "Skilled/Mason",
+        "roleLabel": "mason",
+        "status": "present",
+        "activityCode": "C",
+        "subGroup": 1,
+        "morningStatus": "present",
+        "afternoonStatus": "present"
+      }
+    ],
+    "activities": [
+      {
+        "code": "A",
+        "punctuation": ")",
+        "title": "Acp cladding installation @ front elevation T&b",
+        "morningPhotoTaken": false,
+        "afternoonPhotoTaken": false
+      },
+      {
+        "code": "B",
+        "punctuation": ")",
+        "title": "Acp cover installation for interior flashing 33rd & 34th flr - 2 groups",
+        "hasSubGroups": true,
+        "morningPhotoTaken": false,
+        "afternoonPhotoTaken": false
+      },
+      {
+        "code": "C",
+        "punctuation": ")",
+        "title": "Curtain wall backpan installation @34th flr & QRT",
+        "morningPhotoTaken": false,
+        "afternoonPhotoTaken": false
+      },
+      {
+        "code": "D",
+        "punctuation": ".)",
+        "title": "Fabricarion for Acp end flashing@front elevation backpan and interior flashing",
+        "morningPhotoTaken": false,
+        "afternoonPhotoTaken": false
+      },
+      {
+        "code": "E",
+        "punctuation": ")",
+        "title": "ACP sealant application for interior flashing@33rd flr & Priority punchlist",
+        "morningPhotoTaken": false,
+        "afternoonPhotoTaken": false
+      },
+      {
+        "code": "F",
+        "punctuation": ")",
+        "title": "Warehouse in charge Tools & materials distribution -",
+        "morningPhotoTaken": false,
+        "afternoonPhotoTaken": false
+      },
+      {
+        "code": "G",
+        "punctuation": ".",
+        "title": "Conduct  Daily workplace  inspection",
+        "morningPhotoTaken": false,
+        "afternoonPhotoTaken": false
+      },
+      {
+        "code": "H",
+        "punctuation": ")",
+        "title": "Overall  Site Supervision",
+        "morningPhotoTaken": false,
+        "afternoonPhotoTaken": false
+      },
+      {
+        "code": "I",
+        "punctuation": ")",
+        "title": "Project In charge",
+        "morningPhotoTaken": false,
+        "afternoonPhotoTaken": false
+      }
+    ],
+    "safetyItems": [
+      {
+        "id": "act-safe-a-auto-heights",
+        "category": "Working at Heights & Gondola",
+        "title": "[Activity A] Perimeter Edge Fall Protection & 100% Dual-Lanyard Tie-Off Compliance",
+        "area": "Perimeter & Interior Flashing Work Zone",
+        "status": "pass",
+        "remarks": "100% tie-off compliance observed for personnel working near leading edges; static lifelines verified; tool lanyards secured.",
+        "shortLabel": "Act A: Working",
+        "activityCode": "A",
+        "requiredPpe": [
+          "Full Body Harness (EN 361)",
+          "Double Lanyard with Shock Absorber",
+          "Static Lifeline Anchor Strop (5,000 lbs)",
+          "Hard Hat with Chin Strap Fastened",
+          "Cut-Resistant Sheet Handling Gloves"
+        ],
+        "assignedWorkers": [
+          "michael (labor)",
+          "Junry (labor)",
+          "Carlo (skilled installer)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-b-auto-heights",
+        "category": "Working at Heights & Gondola",
+        "title": "[Activity B] Perimeter Edge Fall Protection & 100% Dual-Lanyard Tie-Off Compliance",
+        "area": "Perimeter & Interior Flashing Work Zone",
+        "status": "pass",
+        "remarks": "100% tie-off compliance observed for personnel working near leading edges; static lifelines verified; tool lanyards secured.",
+        "shortLabel": "Act B: Working",
+        "activityCode": "B",
+        "requiredPpe": [
+          "Full Body Harness (EN 361)",
+          "Double Lanyard with Shock Absorber",
+          "Static Lifeline Anchor Strop (5,000 lbs)",
+          "Hard Hat with Chin Strap Fastened",
+          "Cut-Resistant Sheet Handling Gloves"
+        ],
+        "assignedWorkers": [
+          "Baring (Foreman)",
+          "Ricky (welder)",
+          "Dino (labor)",
+          "Marwin (installer)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-c-auto-heights",
+        "category": "Working at Heights & Gondola",
+        "title": "[Activity C] Perimeter Edge Fall Protection & 100% Dual-Lanyard Tie-Off Compliance",
+        "area": "Perimeter & Interior Flashing Work Zone",
+        "status": "pass",
+        "remarks": "100% tie-off compliance observed for personnel working near leading edges; static lifelines verified; tool lanyards secured.",
+        "shortLabel": "Act C: Working",
+        "activityCode": "C",
+        "requiredPpe": [
+          "Full Body Harness (EN 361)",
+          "Double Lanyard with Shock Absorber",
+          "Static Lifeline Anchor Strop (5,000 lbs)",
+          "Hard Hat with Chin Strap Fastened",
+          "Cut-Resistant Sheet Handling Gloves"
+        ],
+        "assignedWorkers": [
+          "jomar (leadman installer)",
+          "Jesrill (labor)",
+          "Saturnino (labor)",
+          "Ramon (mason)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-c-auto-curtainwall",
+        "category": "Working at Heights & Gondola",
+        "title": "[Activity C] Curtain Wall Backpan Rigging, Glass Lifter & Drop Zone Barricade",
+        "area": "Curtain Wall & Backpan Zone",
+        "status": "pass",
+        "remarks": "Curtain wall panel lifting perimeter barricaded below; vacuum suction cups tested; installers tied off with taglines controlling swing.",
+        "shortLabel": "Act C: Working",
+        "activityCode": "C",
+        "requiredPpe": [
+          "Heavy-Grip Cut-Proof Gloves (Level 5)",
+          "Full Face Safety Glasses",
+          "Safety Shoes with Puncture-Proof Midsole",
+          "High-Visibility Drop-Zone Marshall Vest"
+        ],
+        "assignedWorkers": [
+          "jomar (leadman installer)",
+          "Jesrill (labor)",
+          "Saturnino (labor)",
+          "Ramon (mason)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-d-auto-grinding",
+        "category": "Hot Works & Electrical",
+        "title": "[Activity D] Portable Power Tools, Grinder Wheel Guard & Elevated Extension Cables",
+        "area": "ACP Cutting & Fabrication Station",
+        "status": "pass",
+        "remarks": "All grinders fitted with wheel guards; industrial extension cords elevated off wet surfaces; face shields worn during cutting.",
+        "shortLabel": "Act D: Hot",
+        "activityCode": "D",
+        "requiredPpe": [
+          "Full Face Impact Shield (ANSI Z87.1)",
+          "Safety Impact Goggles",
+          "Heavy-Duty Leather Handling Gloves",
+          "Ear Muffs / Noise Reduction Plugs"
+        ],
+        "assignedWorkers": [
+          "Miro (labor)",
+          "Berto (installer)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-d-auto-heights",
+        "category": "Working at Heights & Gondola",
+        "title": "[Activity D] Perimeter Edge Fall Protection & 100% Dual-Lanyard Tie-Off Compliance",
+        "area": "Perimeter & Interior Flashing Work Zone",
+        "status": "pass",
+        "remarks": "100% tie-off compliance observed for personnel working near leading edges; static lifelines verified; tool lanyards secured.",
+        "shortLabel": "Act D: Working",
+        "activityCode": "D",
+        "requiredPpe": [
+          "Full Body Harness (EN 361)",
+          "Double Lanyard with Shock Absorber",
+          "Static Lifeline Anchor Strop (5,000 lbs)",
+          "Hard Hat with Chin Strap Fastened",
+          "Cut-Resistant Sheet Handling Gloves"
+        ],
+        "assignedWorkers": [
+          "Miro (labor)",
+          "Berto (installer)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-d-auto-curtainwall",
+        "category": "Working at Heights & Gondola",
+        "title": "[Activity D] Curtain Wall Backpan Rigging, Glass Lifter & Drop Zone Barricade",
+        "area": "Curtain Wall & Backpan Zone",
+        "status": "pass",
+        "remarks": "Curtain wall panel lifting perimeter barricaded below; vacuum suction cups tested; installers tied off with taglines controlling swing.",
+        "shortLabel": "Act D: Working",
+        "activityCode": "D",
+        "requiredPpe": [
+          "Heavy-Grip Cut-Proof Gloves (Level 5)",
+          "Full Face Safety Glasses",
+          "Safety Shoes with Puncture-Proof Midsole",
+          "High-Visibility Drop-Zone Marshall Vest"
+        ],
+        "assignedWorkers": [
+          "Miro (labor)",
+          "Berto (installer)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-e-auto-heights",
+        "category": "Working at Heights & Gondola",
+        "title": "[Activity E] Perimeter Edge Fall Protection & 100% Dual-Lanyard Tie-Off Compliance",
+        "area": "Perimeter & Interior Flashing Work Zone",
+        "status": "pass",
+        "remarks": "100% tie-off compliance observed for personnel working near leading edges; static lifelines verified; tool lanyards secured.",
+        "shortLabel": "Act E: Working",
+        "activityCode": "E",
+        "requiredPpe": [
+          "Full Body Harness (EN 361)",
+          "Double Lanyard with Shock Absorber",
+          "Static Lifeline Anchor Strop (5,000 lbs)",
+          "Hard Hat with Chin Strap Fastened",
+          "Cut-Resistant Sheet Handling Gloves"
+        ],
+        "assignedWorkers": [
+          "DEnnis (Sealant applicator)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-e-auto-sealant",
+        "category": "Housekeeping & Material Storage",
+        "title": "[Activity E] Silicone Sealant Application, Chemical SDS & Respiratory / Glove PPE",
+        "area": "Sealant Application & Punchlist Area",
+        "status": "pass",
+        "remarks": "Applicators equipped with nitrile gloves and safety glasses; sealant cartridges stored in ventilated container; waste bin provided.",
+        "shortLabel": "Act E: Housekeeping",
+        "activityCode": "E",
+        "requiredPpe": [
+          "Nitrile Chemical Resistant Gloves",
+          "Half-Face Organic Vapor / Dust Respirator",
+          "Safety Goggles / Splash Protection",
+          "Chemical Waste Disposal Container"
+        ],
+        "assignedWorkers": [
+          "DEnnis (Sealant applicator)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-f-auto-warehouse",
+        "category": "Housekeeping & Material Storage",
+        "title": "[Activity F] Warehouse Material Storage, Tool Distribution & A-Frame Stacking",
+        "area": "Warehouse & Logistics Distribution Zone",
+        "status": "pass",
+        "remarks": "ACP panels stacked safely on padded A-frames; tool inspection tags up to date; warehouse aisles clear of obstruction.",
+        "shortLabel": "Act F: Housekeeping",
+        "activityCode": "F",
+        "requiredPpe": [
+          "Cut-Resistant Gloves",
+          "Steel-Toe Safety Boots",
+          "High-Vis Vest",
+          "Dust Mask for Dry Storage"
+        ],
+        "assignedWorkers": [
+          "Bohol bazil key (Warehouseman)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-g-auto-workplace-inspection",
+        "category": "PPE & Personnel",
+        "title": "[Activity G] Site-Wide 5-Point Mandatory PPE Compliance & Emergency Access",
+        "area": "Site-Wide Workplace & Access Corridors",
+        "status": "pass",
+        "remarks": "17 of 17 active personnel equipped with complete mandatory PPE; emergency stairwell access clear of debris.",
+        "shortLabel": "Act G: PPE",
+        "activityCode": "G",
+        "requiredPpe": [
+          "5-Point Mandatory Site PPE",
+          "First-Aid Kit with Trauma Bandages",
+          "Emergency Response Contact Directory",
+          "DOLE OSH Daily Inspection Log"
+        ],
+        "assignedWorkers": [
+          "Alex (Safety Officer II)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-h-auto-supervision",
+        "category": "Fire & Emergency Preparedness",
+        "title": "[Activity H] Pre-Start Toolbox Meeting (TBM) & Site Supervision Safety Oversight",
+        "area": "Main Site Assembly & Office",
+        "status": "pass",
+        "remarks": "Pre-task safety talk conducted at 07:00 AM; risk assessment communicated; emergency contact numbers verified.",
+        "shortLabel": "Act H: Fire",
+        "activityCode": "H",
+        "requiredPpe": [
+          "Supervisor & Officer Identification",
+          "Daily TBM Sign-In Register",
+          "Two-Way UHF Site Radio",
+          "Emergency Action Plan Card"
+        ],
+        "assignedWorkers": [
+          "Rj (Supervisor)",
+          "Foreman Reneil (Foreman)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "act-safe-i-auto-supervision",
+        "category": "Fire & Emergency Preparedness",
+        "title": "[Activity I] Pre-Start Toolbox Meeting (TBM) & Site Supervision Safety Oversight",
+        "area": "Main Site Assembly & Office",
+        "status": "pass",
+        "remarks": "Pre-task safety talk conducted at 07:00 AM; risk assessment communicated; emergency contact numbers verified.",
+        "shortLabel": "Act I: Fire",
+        "activityCode": "I",
+        "requiredPpe": [
+          "Supervisor & Officer Identification",
+          "Daily TBM Sign-In Register",
+          "Two-Way UHF Site Radio",
+          "Emergency Action Plan Card"
+        ],
+        "assignedWorkers": [
+          "Alfi (Project In charge)"
+        ],
+        "isAutoGenerated": true,
+        "photos": []
+      },
+      {
+        "id": "sc-1",
+        "category": "PPE & Personnel",
+        "title": "Hard hat, chin strap, high-vis vest & safety shoes worn by all 17 pax",
+        "area": "All Elevations / Pre-start Toolbox",
+        "status": "pass",
+        "remarks": "100% compliance verified during 7:00 AM morning toolbox meeting.",
+        "photos": []
+      },
+      {
+        "id": "sc-2",
+        "category": "Working at Heights & Gondola",
+        "title": "Full-body harness double lanyard & lifeline anchorage @ 33rd & 34th Flr",
+        "area": "33rd & 34th Flr Curtain Wall / Interior Flashing",
+        "status": "pass",
+        "remarks": "Lifelines inspected and tagged; anchor points secure for ACP & backpan teams.",
+        "photos": []
+      },
+      {
+        "id": "sc-3",
+        "category": "Working at Heights & Gondola",
+        "title": "Scaffolding & perimeter guardrails @ Front Elevation T&B",
+        "area": "Front Elevation T&B",
+        "status": "pass",
+        "remarks": "Green tag affixed; toe boards and outriggers locked.",
+        "photos": []
+      },
+      {
+        "id": "sc-4",
+        "category": "Hot Works & Electrical",
+        "title": "Welding machine grounding, fire extinguisher & spark catcher",
+        "area": "33rd & 34th Flr (Welder Ricky)",
+        "status": "pass",
+        "remarks": "Hot work permit signed; 10lbs ABC fire extinguisher stationed within 3m.",
+        "photos": []
+      },
+      {
+        "id": "sc-5",
+        "category": "Hot Works & Electrical",
+        "title": "Portable power tools (grinders, drills) guard & cord insulation check",
+        "area": "ACP End Flashing Fabrication Area",
+        "status": "pass",
+        "remarks": "All grinders fitted with wheel guards; industrial extension cords elevated.",
+        "photos": []
+      },
+      {
+        "id": "sc-6",
+        "category": "Housekeeping & Material Storage",
+        "title": "ACP panel stacking, sealant chemical SDS & scrap clearing",
+        "area": "33rd Flr & Warehouse Distribution Zone",
+        "status": "pass",
+        "remarks": "Walkways unobstructed; sealant tubes stored in designated ventilated bin.",
+        "photos": []
+      },
+      {
+        "id": "sc-7",
+        "category": "Fire & Emergency Preparedness",
+        "title": "First-aid kit, emergency contact signage & evacuation access @ 33rd/34th Flr",
+        "area": "33rd & 34th Flr Stairwell Access",
+        "status": "pass",
+        "remarks": "First-aid kit stocked with Warehouseman & Safety Officer; fire exit clear.",
+        "photos": []
+      }
+    ],
+    "safetyGeneralNotes": "Morning toolbox talk conducted at 7:00 AM covering gondola lifeline anchorage and ACP cladding lifting safety.",
+    "officerNotes": [
+      {
+        "id": "note-1",
+        "title": "7:00 AM Morning Toolbox Talk & Harness Check",
+        "content": "Reminded all 17 ACDC personnel on double-lanyard 100% tie-off at 33rd & 34th floor interior flashing and curtain wall backpan areas.",
+        "category": "Toolbox Talk",
+        "priority": "normal",
+        "floorOrArea": "33rd & 34th Flr / Pre-Start Assembly",
+        "createdAt": "07:05 AM",
+        "dateFormatted": "Oct.31,2026",
+        "pinned": true
+      },
+      {
+        "id": "note-2",
+        "title": "Hot Work Permit & Spark Catcher Verification",
+        "content": "Verified Welder Ricky hot work area on 33rd Flr with Foreman Baring. Fire extinguisher and welding blanket positioned.",
+        "category": "Site Observation",
+        "priority": "urgent",
+        "floorOrArea": "33rd Flr Interior Flashing",
+        "createdAt": "09:20 AM",
+        "dateFormatted": "Oct.31,2026",
+        "pinned": true
+      },
+      {
+        "id": "note-3",
+        "title": "ACP Sealant Cartridges & Backpan Fasteners Issued",
+        "content": "Coordinated with Warehouseman Bohol bazil key for safe storage of sealant chemical tubes and PPE replacements.",
+        "category": "Material / Delivery",
+        "priority": "normal",
+        "floorOrArea": "Warehouse & 33rd Flr Priority Punchlist",
+        "createdAt": "01:15 PM",
+        "dateFormatted": "Oct.31,2026",
+        "pinned": false
+      }
+    ],
+    "savedSafetyLogs": [],
+    "doleIncidents": []
+  }
+}

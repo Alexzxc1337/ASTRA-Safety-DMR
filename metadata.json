@@ -1,0 +1,6 @@
+{
+  "name": "ACDC Safety & DMR",
+  "description": "Mobile-first Progressive Web App for Safety Officer Daily Routine Inspection and Daily Manpower Report (DMR) generation with instant attendance and activity text formatting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

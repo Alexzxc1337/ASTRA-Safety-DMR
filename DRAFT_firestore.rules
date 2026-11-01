@@ -1,0 +1,156 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidWorkspaceState(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'projectName',
+        'dateFormatted',
+        'weather',
+        'greeting',
+        'companyTag',
+        'totalPresent',
+        'dmrReportText',
+        'safetyGeneralNotes',
+        'workersPayload',
+        'activitiesPayload',
+        'safetyChecklistPayload',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'projectName',
+        'dateFormatted',
+        'weather',
+        'greeting',
+        'companyTag',
+        'totalPresent',
+        'dmrReportText',
+        'safetyGeneralNotes',
+        'workersPayload',
+        'activitiesPayload',
+        'safetyChecklistPayload',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+      data.projectName is string && data.projectName.size() >= 1 && data.projectName.size() <= 200 &&
+      data.dateFormatted is string && data.dateFormatted.size() >= 1 && data.dateFormatted.size() <= 100 &&
+      data.weather is string && data.weather.size() >= 1 && data.weather.size() <= 100 &&
+      data.greeting is string && data.greeting.size() >= 1 && data.greeting.size() <= 200 &&
+      data.companyTag is string && data.companyTag.size() >= 1 && data.companyTag.size() <= 60 &&
+      data.totalPresent is number && data.totalPresent >= 0 && data.totalPresent <= 1000 &&
+      data.dmrReportText is string && data.dmrReportText.size() >= 1 && data.dmrReportText.size() <= 20000 &&
+      data.safetyGeneralNotes is string && data.safetyGeneralNotes.size() >= 0 && data.safetyGeneralNotes.size() <= 5000 &&
+      data.workersPayload is string && data.workersPayload.size() >= 2 && data.workersPayload.size() <= 50000 &&
+      data.activitiesPayload is string && data.activitiesPayload.size() >= 2 && data.activitiesPayload.size() <= 30000 &&
+      data.safetyChecklistPayload is string && data.safetyChecklistPayload.size() >= 2 && data.safetyChecklistPayload.size() <= 50000 &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidSafetyInspectionLog(data, userId, logId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'logId',
+        'savedAt',
+        'dateFormatted',
+        'projectName',
+        'officerName',
+        'weather',
+        'generalNotes',
+        'passedCount',
+        'actionCount',
+        'totalItems',
+        'totalPhotos',
+        'summaryText',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'logId',
+        'savedAt',
+        'dateFormatted',
+        'projectName',
+        'officerName',
+        'weather',
+        'generalNotes',
+        'passedCount',
+        'actionCount',
+        'totalItems',
+        'totalPhotos',
+        'summaryText',
+        'createdAt'
+      ]) &&
+      data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+      data.logId is string && data.logId == logId && isValidId(data.logId) &&
+      data.savedAt is string && data.savedAt.size() >= 1 && data.savedAt.size() <= 60 &&
+      data.dateFormatted is string && data.dateFormatted.size() >= 1 && data.dateFormatted.size() <= 100 &&
+      data.projectName is string && data.projectName.size() >= 1 && data.projectName.size() <= 200 &&
+      data.officerName is string && data.officerName.size() >= 1 && data.officerName.size() <= 120 &&
+      data.weather is string && data.weather.size() >= 1 && data.weather.size() <= 100 &&
+      data.generalNotes is string && data.generalNotes.size() >= 0 && data.generalNotes.size() <= 5000 &&
+      data.passedCount is number && data.passedCount >= 0 && data.passedCount <= 500 &&
+      data.actionCount is number && data.actionCount >= 0 && data.actionCount <= 500 &&
+      data.totalItems is number && data.totalItems >= 0 && data.totalItems <= 500 &&
+      data.totalPhotos is number && data.totalPhotos >= 0 && data.totalPhotos <= 500 &&
+      data.summaryText is string && data.summaryText.size() >= 1 && data.summaryText.size() <= 20000 &&
+      data.createdAt == request.time;
+    }
+
+    // Connection test document check
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Primary user workspace document
+    match /workspaces/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId && isValidWorkspaceState(incoming(), userId);
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId && isValidWorkspaceState(incoming(), userId) && incoming().ownerId == existing().ownerId && incoming().diff(existing()).affectedKeys().hasOnly([
+        'projectName',
+        'dateFormatted',
+        'weather',
+        'greeting',
+        'companyTag',
+        'totalPresent',
+        'dmrReportText',
+        'safetyGeneralNotes',
+        'workersPayload',
+        'activitiesPayload',
+        'safetyChecklistPayload',
+        'updatedAt'
+      ]);
+      allow delete: if false;
+
+      // Subcollection for archived safety routine inspection logs
+      match /inspectionLogs/{logId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(logId) && request.auth.uid == userId && existing().ownerId == request.auth.uid && get(/databases/$(database)/documents/workspaces/$(userId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow create: if isSignedIn() && isValidId(userId) && isValidId(logId) && request.auth.uid == userId && isValidSafetyInspectionLog(incoming(), userId, logId) && exists(/databases/$(database)/documents/workspaces/$(userId)) && get(/databases/$(database)/documents/workspaces/$(userId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(logId) && request.auth.uid == userId && existing().ownerId == request.auth.uid && get(/databases/$(database)/documents/workspaces/$(userId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}
