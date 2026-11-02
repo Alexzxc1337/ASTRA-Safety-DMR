@@ -31,7 +31,7 @@ function readJsonStore(): PersistedJsonStore {
     // Fallback below
   }
   return {
-    pinCode: process.env.SYNC_APPROVAL_PIN || '123456',
+    pinCode: process.env.SYNC_APPROVAL_PIN || '133702',
     lastSyncedAt: null,
     pinApproved: false,
     payload: null,
@@ -76,10 +76,12 @@ async function startServer() {
   app.post(['/api/records/save', '/api/mysql/sync'], (req, res) => {
     const { pin, targetPin, payload } = req.body || {};
     const store = readJsonStore();
+    const storedPin =
+      store.pinCode && store.pinCode !== '123456' ? store.pinCode : '133702';
     const activePin =
-      typeof targetPin === 'string' && /^\d{6}$/.test(targetPin)
+      typeof targetPin === 'string' && /^\d{6}$/.test(targetPin) && targetPin !== '123456'
         ? targetPin
-        : store.pinCode || '123456';
+        : storedPin;
 
     // If a PIN was explicitly provided, validate it
     if (pin !== undefined && (typeof pin !== 'string' || !/^\d{6}$/.test(pin) || pin !== activePin)) {

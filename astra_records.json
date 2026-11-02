@@ -1,6 +1,6 @@
 {
-  "pinCode": "123456",
-  "lastSyncedAt": "03:45 PM",
+  "pinCode": "133702",
+  "lastSyncedAt": "03:00 PM",
   "pinApproved": true,
   "payload": {
     "metadata": {
@@ -8,7 +8,7 @@
       "companyTag": "ACDC",
       "projectName": "_VERTEX   CENTRAL",
       "subject": "Daily Manpower Report",
-      "dateFormatted": "Nov.1,2026",
+      "dateFormatted": "Nov.2,2026",
       "weather": "SUNNY DAY",
       "morningWeather": "SUNNY DAY",
       "afternoonWeather": "SUNNY DAY"
@@ -19,209 +19,209 @@
         "name": "michael",
         "position": "Labor",
         "roleLabel": "labor",
-        "status": "present",
+        "status": "absent",
         "activityCode": "A",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-junry",
         "name": "Junry",
         "position": "Labor",
         "roleLabel": "labor",
-        "status": "present",
+        "status": "absent",
         "activityCode": "A",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-baring",
         "name": "Baring",
         "position": "Foreman",
         "roleLabel": "Foreman",
-        "status": "present",
+        "status": "absent",
         "activityCode": "B",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-ricky",
         "name": "Ricky",
         "position": "Welder",
         "roleLabel": "welder",
-        "status": "present",
+        "status": "absent",
         "activityCode": "B",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-dino",
         "name": "Dino",
         "position": "Labor",
         "roleLabel": "labor",
-        "status": "present",
+        "status": "absent",
         "activityCode": "B",
         "subGroup": 2,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-marwin",
         "name": "Marwin",
         "position": "Installer",
         "roleLabel": "installer",
-        "status": "present",
+        "status": "absent",
         "activityCode": "B",
         "subGroup": 2,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-jomar",
         "name": "jomar",
         "position": "Leadman/Installer",
         "roleLabel": "leadman installer",
-        "status": "present",
+        "status": "absent",
         "activityCode": "C",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-jesrill",
         "name": "Jesrill",
         "position": "Labor",
         "roleLabel": "labor",
-        "status": "present",
+        "status": "absent",
         "activityCode": "C",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-saturnino",
         "name": "Saturnino",
         "position": "Labor",
         "roleLabel": "labor",
-        "status": "present",
+        "status": "absent",
         "activityCode": "C",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-miro",
         "name": "Miro",
         "position": "Labor",
         "roleLabel": "labor",
-        "status": "present",
+        "status": "absent",
         "activityCode": "D",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-berto",
         "name": "Berto",
         "position": "Installer",
         "roleLabel": "installer",
-        "status": "present",
+        "status": "absent",
         "activityCode": "D",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-dennis",
         "name": "DEnnis",
         "position": "Sealant Applicator",
         "roleLabel": "Sealant applicator",
-        "status": "present",
+        "status": "absent",
         "activityCode": "E",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-bohol",
         "name": "Bohol bazil key",
         "position": "Warehouseman",
         "roleLabel": "",
-        "status": "present",
+        "status": "absent",
         "activityCode": "F",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-alex",
         "name": "Alex",
         "position": "Safety Officer II",
         "roleLabel": "",
-        "status": "present",
+        "status": "absent",
         "activityCode": "G",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-rj",
         "name": "Rj",
         "position": "Supervisor",
         "roleLabel": "",
-        "status": "present",
+        "status": "absent",
         "activityCode": "H",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-reneil",
         "name": "Foreman Reneil",
         "position": "Foreman",
         "roleLabel": "",
-        "status": "present",
+        "status": "absent",
         "activityCode": "H",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-alfi",
         "name": "Alfi",
         "position": "Project In charge",
         "roleLabel": "",
-        "status": "present",
+        "status": "absent",
         "activityCode": "I",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-carlo",
         "name": "Carlo",
         "position": "Skilled/Installer",
         "roleLabel": "skilled installer",
-        "status": "present",
+        "status": "absent",
         "activityCode": "A",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       },
       {
         "id": "w-ramon",
         "name": "Ramon",
         "position": "Skilled/Mason",
         "roleLabel": "mason",
-        "status": "present",
+        "status": "absent",
         "activityCode": "C",
         "subGroup": 1,
-        "morningStatus": "present",
-        "afternoonStatus": "present"
+        "morningStatus": "absent",
+        "afternoonStatus": "absent"
       }
     ],
     "activities": [

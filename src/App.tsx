@@ -50,6 +50,7 @@ import {
   createPinDeviceSession,
   isPinDeviceSessionValid,
   formatRemainingPinDeviceSession,
+  DEFAULT_APPROVAL_PIN,
 } from './utils/doleIncidentLogic';
 import {
   HistoricalDmrRecord,
@@ -88,7 +89,7 @@ const STORAGE_KEYS = {
   OFFICER_NOTES: 'acdc_dmr_officer_notes_v1',
   SAFETY_LOGS: 'acdc_dmr_safety_logs_v1',
   DOLE_INCIDENTS: 'acdc_dmr_incident_reports_v3',
-  APPROVAL_PIN: 'acdc_dmr_approval_pin_v1',
+  APPROVAL_PIN: 'acdc_dmr_approval_pin_v2',
   PIN_APPROVED_STATE: 'acdc_dmr_pin_approved_state_v1',
   LAST_PIN_SYNC_AT: 'acdc_dmr_last_pin_sync_v1',
   LAST_MANILA_DATE_KEY: 'acdc_dmr_manila_date_key_v1',
@@ -130,9 +131,12 @@ export default function App() {
   const [targetPin, setTargetPin] = useState<string>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.APPROVAL_PIN);
-      return saved && /^\d{6}$/.test(saved) ? saved : '123456';
+      if (saved && /^\d{6}$/.test(saved) && saved !== '123456') {
+        return saved;
+      }
+      return DEFAULT_APPROVAL_PIN;
     } catch {
-      return '123456';
+      return DEFAULT_APPROVAL_PIN;
     }
   });
 

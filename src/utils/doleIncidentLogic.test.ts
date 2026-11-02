@@ -14,7 +14,12 @@ import {
   createPinDeviceSession,
   isPinDeviceSessionValid,
   formatRemainingPinDeviceSession,
+  normalizeIncidentToAstraTemplate,
+  ASTRA_IR_TYPE_OPTIONS,
+  ASTRA_CONTRIBUTING_FACTORS_LEFT,
+  ASTRA_PREVENT_RECURRENCE_ALL,
 } from './doleIncidentLogic';
+import { buildAstraIncidentReportPdfDoc } from './dolePdfGenerator';
 import {
   INITIAL_DMR_METADATA,
   INITIAL_WORKERS,
@@ -117,9 +122,10 @@ describe('Incident Report (IR) Management & 6-Digit PIN Logic', () => {
     assert.equal(emptyStats.totalIncidents, 0);
   });
 
-  it('validates 6-digit numeric PIN codes strictly', () => {
-    assert.equal(validateSixDigitPin('123456', '123456'), true);
-    assert.equal(validateSixDigitPin('000000', '123456'), false);
+  it('validates 6-digit numeric PIN codes strictly using default PIN 133702', () => {
+    assert.equal(validateSixDigitPin('133702', '133702'), true);
+    assert.equal(validateSixDigitPin('000000', '133702'), false);
+    assert.equal(validateSixDigitPin('123456', '133702'), false);
     assert.equal(validateSixDigitPin('12345', '12345'), false); // 5 digits rejected
     assert.equal(validateSixDigitPin('12345a', '12345a'), false); // non-numeric rejected
   });
@@ -234,7 +240,7 @@ describe('Incident Report (IR) Management & 6-Digit PIN Logic', () => {
     const badAttempt = approveIncidentWithPin(
       pendingReport,
       '999999',
-      '123456',
+      '133702',
       '2026-04-17 04:00 PM'
     );
     assert.equal(badAttempt.approved, false);
@@ -242,8 +248,8 @@ describe('Incident Report (IR) Management & 6-Digit PIN Logic', () => {
 
     const goodAttempt = approveIncidentWithPin(
       pendingReport,
-      '123456',
-      '123456',
+      '133702',
+      '133702',
       '2026-04-17 04:00 PM'
     );
     assert.equal(goodAttempt.approved, true);
@@ -261,8 +267,8 @@ describe('Incident Report (IR) Management & 6-Digit PIN Logic', () => {
 
     const bulk = approveAllIncidentsWithPin(
       TEST_INCIDENTS,
-      '123456',
-      '123456',
+      '133702',
+      '133702',
       '2026-04-17 05:00 PM'
     );
     assert.equal(bulk.approved, true);
@@ -336,7 +342,58 @@ describe('Incident Report (IR) Management & 6-Digit PIN Logic', () => {
     assert.equal(reloaded.workers[0].name, 'Alfi Edited');
     assert.equal(reloaded.workers[INITIAL_WORKERS.length].name, 'Marco');
   });
+
+  it('normalizes incident records to the exact 2-page ASTRA Incident Report Form template and builds a 2-page PDF', () => {
+    assert.equal(ASTRA_IR_TYPE_OPTIONS.length, 7);
+    assert.equal(ASTRA_CONTRIBUTING_FACTORS_LEFT.length, 10);
+    assert.equal(ASTRA_PREVENT_RECURRENCE_ALL.length, 8);
+
+    const carloReport = {
+      ...TEST_INCIDENTS[0],
+      irTypes: ['Report Only'],
+      personCompletingReport: 'Jemswell Gengone',
+      reportDate: '08/4/26',
+      personsInvolved: 'Carlo Bacalso',
+      equipments: 'N/A',
+      eventTitle:
+        'Refusal to follow Instruction and Unauthorized Leaving of Work Area',
+      dateOfEvent: '8/4/26',
+      timeOfEvent: '3:00Pm',
+      locationOfEvent: 'Astra Centre',
+      witnesses: ['Francisco Quizon Jr.', 'Vince Ryan Luague'],
+      accidentNarrative:
+        'He refused to comply with the given directive and did not carry out the assigned task.',
+      contributingFactorsChecked: ['Other'],
+      preventRecurrenceChecked: [
+        'Re-instruct person involved & provide support/coaching',
+      ],
+      actionTakenText: 'Already Given Verbal Reprimand',
+      actionTakenResponsibility: '',
+      actionTakenCompletionDate: 'August 4, 2026',
+      submittedBy: 'Jemswell Gengone',
+      projectInCharge: 'Francisco Quizon Jr.',
+      acknowledgedBy: 'Vince Ryan Luague',
+      humanResources: '',
+    };
+
+    const normalized = normalizeIncidentToAstraTemplate(carloReport);
+    assert.deepEqual(normalized.irTypes, ['Report Only']);
+    assert.equal(normalized.personCompletingReport, 'Jemswell Gengone');
+    assert.equal(normalized.personsInvolved, 'Carlo Bacalso');
+    assert.equal(normalized.locationOfEvent, 'Astra Centre');
+    assert.deepEqual(normalized.witnesses, [
+      'Francisco Quizon Jr.',
+      'Vince Ryan Luague',
+    ]);
+    assert.equal(normalized.actionTakenText, 'Already Given Verbal Reprimand');
+    assert.equal(normalized.projectInCharge, 'Francisco Quizon Jr.');
+    assert.equal(normalized.acknowledgedBy, 'Vince Ryan Luague');
+
+    const pdfDoc = buildAstraIncidentReportPdfDoc(carloReport);
+    assert.equal(pdfDoc.getNumberOfPages(), 2);
+  });
 });
+
 
 
 

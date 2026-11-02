@@ -66,6 +66,245 @@ export interface DoleIncidentReport {
   pinApprovedAt?: string;
   pinApprovalHash?: string;
   createdAt: string;
+
+  // Exact ASTRA Construction and Development Corp. Incident Report Form Template Fields
+  irTypes?: string[];
+  personCompletingReport?: string;
+  reportDate?: string;
+  personsInvolved?: string;
+  equipments?: string;
+  eventTitle?: string;
+  dateOfEvent?: string;
+  timeOfEvent?: string;
+  locationOfEvent?: string;
+  witnesses?: string[];
+  contributingFactorsChecked?: string[];
+  contributingFactorOther?: string;
+  detailFactors?: string;
+  preventRecurrenceChecked?: string[];
+  actionTakenText?: string;
+  actionTakenResponsibility?: string;
+  actionTakenCompletionDate?: string;
+  submittedBy?: string;
+  projectInCharge?: string;
+  acknowledgedBy?: string;
+  humanResources?: string;
+}
+
+export const ASTRA_IR_TYPE_OPTIONS = [
+  'Report Only',
+  'Accident',
+  'Incident',
+  'Hazard',
+  'First Aid',
+  'Lost Time',
+  'Non-Lost Time',
+] as const;
+
+export const ASTRA_CONTRIBUTING_FACTORS_LEFT = [
+  'Hazardous method/procedure used',
+  'Improper position/posture (ergonomics)',
+  'Inadequate personal protective equipment',
+  'Incorrect/defective tools',
+  'Unsafe design or construction',
+  'Poor weather conditions',
+  'Hazardous housekeeping or arrangement',
+  'Inexperience of person in the task',
+  'Training/job instruction inadequate',
+  'Violation in accordance to Code of Conduct',
+] as const;
+
+export const ASTRA_CONTRIBUTING_FACTORS_RIGHT = [
+  'Inadequate guarding of material & equipment',
+  'Inadequate lighting/ventilation',
+  'Other',
+] as const;
+
+export const ASTRA_PREVENT_RECURRENCE_PAGE1 = [
+  'Contact Occupational Health & Safety for assistance',
+  'Actions to improve design/procedures',
+  'Correct congested area',
+  'Repair or replace tool/equipment',
+] as const;
+
+export const ASTRA_PREVENT_RECURRENCE_PAGE2 = [
+  'Improve personal protective equipment',
+  'Install guard or safety device',
+  'Re-instruct person involved & provide support/coaching',
+  'Update training',
+] as const;
+
+export const ASTRA_PREVENT_RECURRENCE_ALL = [
+  ...ASTRA_PREVENT_RECURRENCE_PAGE1,
+  ...ASTRA_PREVENT_RECURRENCE_PAGE2,
+] as const;
+
+export interface NormalizedAstraIncidentTemplate {
+  irTypes: string[];
+  personCompletingReport: string;
+  reportDate: string;
+  personsInvolved: string;
+  equipments: string;
+  eventTitle: string;
+  dateOfEvent: string;
+  timeOfEvent: string;
+  locationOfEvent: string;
+  witnesses: string[];
+  descriptionNarrative: string;
+  contributingFactorsChecked: string[];
+  contributingFactorOther: string;
+  detailFactors: string;
+  preventRecurrenceChecked: string[];
+  actionTakenText: string;
+  actionTakenResponsibility: string;
+  actionTakenCompletionDate: string;
+  submittedBy: string;
+  projectInCharge: string;
+  acknowledgedBy: string;
+  humanResources: string;
+}
+
+export function deriveDefaultIrTypes(classification: DoleIncidentClassification): string[] {
+  switch (classification) {
+    case 'near_miss':
+      return ['Report Only'];
+    case 'first_aid_minor':
+      return ['Incident', 'First Aid', 'Non-Lost Time'];
+    case 'temporary_total_disability':
+    case 'permanent_disability':
+    case 'fatal_accident':
+      return ['Accident', 'Lost Time'];
+    case 'property_equipment_damage':
+      return ['Incident', 'Hazard'];
+    default:
+      return ['Report Only'];
+  }
+}
+
+export function normalizeIncidentToAstraTemplate(
+  report: DoleIncidentReport
+): NormalizedAstraIncidentTemplate {
+  const irTypes =
+    Array.isArray(report.irTypes) && report.irTypes.length > 0
+      ? report.irTypes
+      : deriveDefaultIrTypes(report.classification);
+
+  const cleanOfficer = (report.investigatedBySafetyOfficer || '').replace(/\s*\(.*?\)\s*/g, '').trim();
+  const cleanPic = (report.notedByProjectInCharge || '').replace(/\s*\(.*?\)\s*/g, '').trim();
+  const cleanSup = (report.reviewedBySupervisor || '').replace(/\s*\(.*?\)\s*/g, '').trim();
+
+  const personCompletingReport =
+    report.personCompletingReport !== undefined
+      ? report.personCompletingReport
+      : cleanOfficer || 'Jemswell Gengone';
+
+  const reportDate =
+    report.reportDate !== undefined ? report.reportDate : report.dateOfIncident || '';
+
+  const personsInvolved =
+    report.personsInvolved !== undefined
+      ? report.personsInvolved
+      : report.involvedWorkerName || '';
+
+  const equipments =
+    report.equipments !== undefined
+      ? report.equipments
+      : report.agencyInvolved || 'N/A';
+
+  const eventTitle =
+    report.eventTitle !== undefined
+      ? report.eventTitle
+      : report.unsafeAct || report.natureOfInjury || 'Workplace Safety Incident';
+
+  const dateOfEvent =
+    report.dateOfEvent !== undefined ? report.dateOfEvent : report.dateOfIncident || '';
+
+  const timeOfEvent =
+    report.timeOfEvent !== undefined ? report.timeOfEvent : report.timeOfIncident || '';
+
+  const locationOfEvent =
+    report.locationOfEvent !== undefined
+      ? report.locationOfEvent
+      : report.exactLocation || 'Astra Centre';
+
+  const witnesses =
+    Array.isArray(report.witnesses) && report.witnesses.length > 0
+      ? report.witnesses.filter((w) => w.trim().length > 0)
+      : [cleanPic, cleanSup].filter(Boolean);
+
+  const contributingFactorsChecked = Array.isArray(report.contributingFactorsChecked)
+    ? report.contributingFactorsChecked
+    : ['Other'];
+
+  const contributingFactorOther =
+    report.contributingFactorOther !== undefined
+      ? report.contributingFactorOther
+      : '';
+
+  const detailFactors =
+    report.detailFactors !== undefined ? report.detailFactors : '';
+
+  const preventRecurrenceChecked = Array.isArray(report.preventRecurrenceChecked)
+    ? report.preventRecurrenceChecked
+    : ['Re-instruct person involved & provide support/coaching'];
+
+  const actionTakenText =
+    report.actionTakenText !== undefined
+      ? report.actionTakenText
+      : report.correctiveActionTaken || '';
+
+  const actionTakenResponsibility =
+    report.actionTakenResponsibility !== undefined
+      ? report.actionTakenResponsibility
+      : '';
+
+  const actionTakenCompletionDate =
+    report.actionTakenCompletionDate !== undefined
+      ? report.actionTakenCompletionDate
+      : report.dateOfIncident || '';
+
+  const submittedBy =
+    report.submittedBy !== undefined
+      ? report.submittedBy
+      : personCompletingReport;
+
+  const projectInCharge =
+    report.projectInCharge !== undefined
+      ? report.projectInCharge
+      : cleanPic || 'Francisco Quizon Jr.';
+
+  const acknowledgedBy =
+    report.acknowledgedBy !== undefined
+      ? report.acknowledgedBy
+      : cleanSup || 'Vince Ryan Luague';
+
+  const humanResources =
+    report.humanResources !== undefined ? report.humanResources : '';
+
+  return {
+    irTypes,
+    personCompletingReport,
+    reportDate,
+    personsInvolved,
+    equipments,
+    eventTitle,
+    dateOfEvent,
+    timeOfEvent,
+    locationOfEvent,
+    witnesses,
+    descriptionNarrative: report.accidentNarrative || '',
+    contributingFactorsChecked,
+    contributingFactorOther,
+    detailFactors,
+    preventRecurrenceChecked,
+    actionTakenText,
+    actionTakenResponsibility,
+    actionTakenCompletionDate,
+    submittedBy,
+    projectInCharge,
+    acknowledgedBy,
+    humanResources,
+  };
 }
 
 export const DOLE_CLASSIFICATION_LABELS: Record<DoleIncidentClassification, string> = {
@@ -84,6 +323,8 @@ export const DOLE_STATUS_LABELS: Record<DoleIncidentStatus, string> = {
 };
 
 export const INITIAL_DOLE_INCIDENTS: DoleIncidentReport[] = [];
+
+export const DEFAULT_APPROVAL_PIN = '133702';
 
 /**
  * Validates that a PIN is strictly 6 numeric digits and matches the configured 6-digit PIN.
