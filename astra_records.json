@@ -1,227 +1,296 @@
 {
   "pinCode": "133702",
-  "lastSyncedAt": "03:00 PM",
+  "lastSyncedAt": "10:22 PM",
   "pinApproved": true,
   "payload": {
+    "savedAtMs": 1795184559955,
     "metadata": {
       "greeting": "Good Morning ACDC",
       "companyTag": "ACDC",
-      "projectName": "_VERTEX   CENTRAL",
+      "projectName": "VERTEX   CENTRAL",
       "subject": "Daily Manpower Report",
-      "dateFormatted": "Nov.2,2026",
-      "weather": "SUNNY DAY",
-      "morningWeather": "SUNNY DAY",
-      "afternoonWeather": "SUNNY DAY"
+      "dateFormatted": "Nov.15,2026",
+      "weather": "LIGHT RAIN (27°C)",
+      "morningWeather": "LIGHT RAIN (27°C)",
+      "afternoonWeather": "LIGHT RAIN (27°C)"
     },
     "workers": [
       {
-        "id": "w-michael",
-        "name": "michael",
-        "position": "Labor",
-        "roleLabel": "labor",
-        "status": "absent",
-        "activityCode": "A",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-junry",
-        "name": "Junry",
-        "position": "Labor",
-        "roleLabel": "labor",
-        "status": "absent",
-        "activityCode": "A",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-baring",
-        "name": "Baring",
-        "position": "Foreman",
-        "roleLabel": "Foreman",
-        "status": "absent",
-        "activityCode": "B",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-ricky",
-        "name": "Ricky",
-        "position": "Welder",
-        "roleLabel": "welder",
-        "status": "absent",
-        "activityCode": "B",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-dino",
-        "name": "Dino",
-        "position": "Labor",
-        "roleLabel": "labor",
-        "status": "absent",
-        "activityCode": "B",
-        "subGroup": 2,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-marwin",
-        "name": "Marwin",
-        "position": "Installer",
-        "roleLabel": "installer",
-        "status": "absent",
-        "activityCode": "B",
-        "subGroup": 2,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-jomar",
-        "name": "jomar",
-        "position": "Leadman/Installer",
-        "roleLabel": "leadman installer",
-        "status": "absent",
-        "activityCode": "C",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-jesrill",
-        "name": "Jesrill",
-        "position": "Labor",
-        "roleLabel": "labor",
-        "status": "absent",
-        "activityCode": "C",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-saturnino",
-        "name": "Saturnino",
-        "position": "Labor",
-        "roleLabel": "labor",
-        "status": "absent",
-        "activityCode": "C",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-miro",
-        "name": "Miro",
-        "position": "Labor",
-        "roleLabel": "labor",
-        "status": "absent",
-        "activityCode": "D",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-berto",
-        "name": "Berto",
-        "position": "Installer",
-        "roleLabel": "installer",
-        "status": "absent",
-        "activityCode": "D",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-dennis",
-        "name": "DEnnis",
-        "position": "Sealant Applicator",
-        "roleLabel": "Sealant applicator",
-        "status": "absent",
-        "activityCode": "E",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
         "id": "w-bohol",
-        "name": "Bohol bazil key",
+        "name": "BOHOL BAZIL KEY",
         "position": "Warehouseman",
-        "roleLabel": "",
-        "status": "absent",
+        "roleLabel": "WAREHOUSEMAN",
+        "status": "present",
         "activityCode": "F",
         "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-alex",
-        "name": "Alex",
-        "position": "Safety Officer II",
-        "roleLabel": "",
-        "status": "absent",
-        "activityCode": "G",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-rj",
-        "name": "Rj",
-        "position": "Supervisor",
-        "roleLabel": "",
-        "status": "absent",
-        "activityCode": "H",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
+        "skills": [
+          "Tool & Material Inventory",
+          "Chemical SDS Storage"
+        ]
       },
       {
         "id": "w-reneil",
-        "name": "Foreman Reneil",
+        "name": "LINGON, RENIEL",
         "position": "Foreman",
-        "roleLabel": "",
-        "status": "absent",
+        "roleLabel": "FOREMAN FAÇADE",
+        "status": "present",
         "activityCode": "H",
         "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
+        "skills": [
+          "Crew Supervision & Layout",
+          "Curtain Wall & Backpan",
+          "ACP Cladding Installation"
+        ]
       },
       {
-        "id": "w-alfi",
-        "name": "Alfi",
-        "position": "Project In charge",
-        "roleLabel": "",
-        "status": "absent",
-        "activityCode": "I",
-        "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
-      },
-      {
-        "id": "w-carlo",
-        "name": "Carlo",
-        "position": "Skilled/Installer",
-        "roleLabel": "skilled installer",
-        "status": "absent",
+        "id": "w-junry",
+        "name": "JUNRY,CLAMONTE",
+        "position": "Labor",
+        "roleLabel": "LABOR/façade",
+        "status": "present",
         "activityCode": "A",
         "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
+        "skills": [
+          "ACP Cladding Assistance",
+          "Scaffolding Support"
+        ]
       },
       {
-        "id": "w-ramon",
-        "name": "Ramon",
-        "position": "Skilled/Mason",
-        "roleLabel": "mason",
-        "status": "absent",
+        "id": "w-miro",
+        "name": "SALVADOR, MIRO JR.",
+        "position": "Labor",
+        "roleLabel": "LABOR/façade",
+        "status": "present",
+        "activityCode": "D",
+        "subGroup": 1,
+        "skills": [
+          "End Flashing Fabrication Support",
+          "Power Tool & Grinder Fabrication"
+        ]
+      },
+      {
+        "id": "w-jesrill",
+        "name": "JIESREL, DE JESUS",
+        "position": "Labor",
+        "roleLabel": "LABOR/façade",
+        "status": "present",
         "activityCode": "C",
         "subGroup": 1,
-        "morningStatus": "absent",
-        "afternoonStatus": "absent"
+        "skills": [
+          "Backpan Installation Support",
+          "Material Rigging & Handling"
+        ]
+      },
+      {
+        "id": "w-michael",
+        "name": "MICHAEL,TOLENTINO",
+        "position": "Labor",
+        "roleLabel": "LABOR/façade",
+        "status": "present",
+        "activityCode": "A",
+        "subGroup": 1,
+        "skills": [
+          "ACP Cladding Assistance",
+          "Material Rigging & Handling"
+        ]
+      },
+      {
+        "id": "w-ricky",
+        "name": "ricky,tolentino",
+        "position": "Welder",
+        "roleLabel": "WELDER",
+        "status": "present",
+        "activityCode": "B",
+        "subGroup": 1,
+        "skills": [
+          "Bracket & Angle Bar Fabrication",
+          "Power Tool & Grinder Fabrication"
+        ]
+      },
+      {
+        "id": "w-baring",
+        "name": "albert,baring",
+        "position": "Welder",
+        "roleLabel": "WELDER",
+        "status": "present",
+        "activityCode": "B",
+        "subGroup": 1,
+        "skills": [
+          "SMAW Structural Welding",
+          "Bracket & Angle Bar Fabrication"
+        ]
+      },
+      {
+        "id": "w-jhon-eric",
+        "name": "jhon eric, inoc",
+        "position": "Labor",
+        "roleLabel": "LABOR/façade",
+        "status": "present",
+        "activityCode": "C",
+        "subGroup": 1,
+        "skills": [
+          "Curtain Wall & Backpan",
+          "Material Rigging & Handling"
+        ]
+      },
+      {
+        "id": "w-jeremie",
+        "name": "jeremie, inggo",
+        "position": "Safety Officer II",
+        "roleLabel": "SAFETY OFFICER 2",
+        "status": "present",
+        "activityCode": "G",
+        "subGroup": 1,
+        "skills": [
+          "Site Safety Inspection",
+          "OSHS Rule 1050 WAIR Compliance",
+          "Hazard & JHA Audit"
+        ]
+      },
+      {
+        "id": "w-marwin",
+        "name": "Marwin,cagigas",
+        "position": "Installer",
+        "roleLabel": "installer/facade",
+        "status": "present",
+        "activityCode": "B",
+        "subGroup": 2,
+        "skills": [
+          "ACP Cladding Installation",
+          "Power Tool & Grinder Fabrication"
+        ]
+      },
+      {
+        "id": "w-roselyn",
+        "name": "roselyn,loquez",
+        "position": "Sealant Applicator",
+        "roleLabel": "sealant Applicator",
+        "status": "present",
+        "activityCode": "E",
+        "subGroup": 1,
+        "skills": [
+          "Sealant Application",
+          "Weatherproofing & Joint Finishing"
+        ]
+      },
+      {
+        "id": "w-dino",
+        "name": "DINO,PITOGO",
+        "position": "Labor",
+        "roleLabel": "LABOR/façade",
+        "status": "present",
+        "activityCode": "B",
+        "subGroup": 2,
+        "skills": [
+          "Interior Flashing Support",
+          "Material Rigging & Handling"
+        ]
+      },
+      {
+        "id": "w-saturnino",
+        "name": "SATURNINO,MARANGA",
+        "position": "Labor",
+        "roleLabel": "LABOR/façade",
+        "status": "present",
+        "activityCode": "C",
+        "subGroup": 1,
+        "skills": [
+          "Backpan & Flashing Support",
+          "Housekeeping & Material Sorting"
+        ]
+      },
+      {
+        "id": "w-delmark",
+        "name": "delmark,alarcon",
+        "position": "Installer",
+        "roleLabel": "installer/facade",
+        "status": "present",
+        "activityCode": "A",
+        "subGroup": 1,
+        "skills": [
+          "ACP Cladding Installation",
+          "Curtain Wall & Backpan"
+        ]
+      },
+      {
+        "id": "w-christian",
+        "name": "christian,quirante",
+        "position": "Installer",
+        "roleLabel": "installer/facade",
+        "status": "present",
+        "activityCode": "C",
+        "subGroup": 1,
+        "skills": [
+          "Curtain Wall & Backpan",
+          "ACP Cladding Installation"
+        ]
+      },
+      {
+        "id": "w-alex",
+        "name": "ALEX,ROMULO",
+        "position": "Safety Officer II",
+        "roleLabel": "SAFETY OFFICER 2",
+        "status": "present",
+        "activityCode": "G",
+        "subGroup": 1,
+        "skills": [
+          "Site Safety Inspection",
+          "OSHS Rule 1050 WAIR Compliance",
+          "Hazard & JHA Audit"
+        ]
+      },
+      {
+        "id": "w-junry-2",
+        "name": "junry,clamonte",
+        "position": "Labor",
+        "roleLabel": "LABOR/façade",
+        "status": "present",
+        "activityCode": "I",
+        "subGroup": 1,
+        "skills": [
+          "ACP Cladding Assistance",
+          "Material Rigging & Handling"
+        ]
+      },
+      {
+        "id": "w-berto",
+        "name": "roberto,taburnal",
+        "position": "Sealant Applicator",
+        "roleLabel": "sealant applicator",
+        "status": "present",
+        "activityCode": "D",
+        "subGroup": 1,
+        "skills": [
+          "Sealant Application",
+          "Weatherproofing & Joint Finishing"
+        ]
+      },
+      {
+        "id": "w-dennis",
+        "name": "DENNIS,BUCACAO",
+        "position": "Sealant Applicator",
+        "roleLabel": "sealant applicator",
+        "status": "present",
+        "activityCode": "E",
+        "subGroup": 1,
+        "skills": [
+          "Sealant Application",
+          "Weatherproofing & Joint Finishing",
+          "Gondola Operation"
+        ]
+      },
+      {
+        "id": "w-elmar",
+        "name": "ELMAR  ,ALTARIBA",
+        "position": "Sealant Applicator",
+        "roleLabel": "sealant applicator",
+        "status": "present",
+        "activityCode": "E",
+        "subGroup": 1,
+        "skills": [
+          "Sealant Application",
+          "Weatherproofing & Joint Finishing"
+        ]
       }
     ],
     "activities": [
@@ -229,65 +298,48 @@
         "code": "A",
         "punctuation": ")",
         "title": "Acp cladding installation @ front elevation T&b",
-        "morningPhotoTaken": false,
-        "afternoonPhotoTaken": false
+        "morningPhotoTaken": false
       },
       {
         "code": "B",
         "punctuation": ")",
         "title": "Acp cover installation for interior flashing 33rd & 34th flr - 2 groups",
-        "hasSubGroups": true,
-        "morningPhotoTaken": false,
-        "afternoonPhotoTaken": false
+        "hasSubGroups": true
       },
       {
         "code": "C",
         "punctuation": ")",
-        "title": "Curtain wall backpan installation @34th flr & QRT",
-        "morningPhotoTaken": false,
-        "afternoonPhotoTaken": false
+        "title": "Curtain wall backpan installation @34th flr & QRT"
       },
       {
         "code": "D",
         "punctuation": ".)",
-        "title": "Fabricarion for Acp end flashing@front elevation backpan and interior flashing",
-        "morningPhotoTaken": false,
-        "afternoonPhotoTaken": false
+        "title": "Fabricarion for Acp end flashing@front elevation backpan and interior flashing"
       },
       {
         "code": "E",
         "punctuation": ")",
-        "title": "ACP sealant application for interior flashing@33rd flr & Priority punchlist",
-        "morningPhotoTaken": false,
-        "afternoonPhotoTaken": false
+        "title": "ACP sealant application for interior flashing@33rd flr & Priority punchlist"
       },
       {
         "code": "F",
         "punctuation": ")",
-        "title": "Warehouse in charge Tools & materials distribution -",
-        "morningPhotoTaken": false,
-        "afternoonPhotoTaken": false
+        "title": "Warehouse in charge Tools & materials distribution -"
       },
       {
         "code": "G",
         "punctuation": ".",
-        "title": "Conduct  Daily workplace  inspection",
-        "morningPhotoTaken": false,
-        "afternoonPhotoTaken": false
+        "title": "Conduct  Daily workplace  inspection"
       },
       {
         "code": "H",
         "punctuation": ")",
-        "title": "Overall  Site Supervision",
-        "morningPhotoTaken": false,
-        "afternoonPhotoTaken": false
+        "title": "Overall  Site Supervision"
       },
       {
         "code": "I",
         "punctuation": ")",
-        "title": "Project In charge",
-        "morningPhotoTaken": false,
-        "afternoonPhotoTaken": false
+        "title": "Project In charge"
       }
     ],
     "safetyItems": [
@@ -299,7 +351,7 @@
         "status": "pass",
         "remarks": "100% tie-off compliance observed for personnel working near leading edges; static lifelines verified; tool lanyards secured.",
         "shortLabel": "Act A: Working",
-        "activityCode": "A",
+        "activityCode": "C",
         "requiredPpe": [
           "Full Body Harness (EN 361)",
           "Double Lanyard with Shock Absorber",
@@ -323,7 +375,7 @@
         "status": "pass",
         "remarks": "100% tie-off compliance observed for personnel working near leading edges; static lifelines verified; tool lanyards secured.",
         "shortLabel": "Act B: Working",
-        "activityCode": "B",
+        "activityCode": "A",
         "requiredPpe": [
           "Full Body Harness (EN 361)",
           "Double Lanyard with Shock Absorber",
@@ -348,7 +400,6 @@
         "status": "pass",
         "remarks": "100% tie-off compliance observed for personnel working near leading edges; static lifelines verified; tool lanyards secured.",
         "shortLabel": "Act C: Working",
-        "activityCode": "C",
         "requiredPpe": [
           "Full Body Harness (EN 361)",
           "Double Lanyard with Shock Absorber",
@@ -373,7 +424,6 @@
         "status": "pass",
         "remarks": "Curtain wall panel lifting perimeter barricaded below; vacuum suction cups tested; installers tied off with taglines controlling swing.",
         "shortLabel": "Act C: Working",
-        "activityCode": "C",
         "requiredPpe": [
           "Heavy-Grip Cut-Proof Gloves (Level 5)",
           "Full Face Safety Glasses",
@@ -397,7 +447,7 @@
         "status": "pass",
         "remarks": "All grinders fitted with wheel guards; industrial extension cords elevated off wet surfaces; face shields worn during cutting.",
         "shortLabel": "Act D: Hot",
-        "activityCode": "D",
+        "activityCode": "B",
         "requiredPpe": [
           "Full Face Impact Shield (ANSI Z87.1)",
           "Safety Impact Goggles",
@@ -419,7 +469,7 @@
         "status": "pass",
         "remarks": "100% tie-off compliance observed for personnel working near leading edges; static lifelines verified; tool lanyards secured.",
         "shortLabel": "Act D: Working",
-        "activityCode": "D",
+        "activityCode": "B",
         "requiredPpe": [
           "Full Body Harness (EN 361)",
           "Double Lanyard with Shock Absorber",
@@ -439,10 +489,10 @@
         "category": "Working at Heights & Gondola",
         "title": "[Activity D] Curtain Wall Backpan Rigging, Glass Lifter & Drop Zone Barricade",
         "area": "Curtain Wall & Backpan Zone",
-        "status": "pass",
+        "status": "action_required",
         "remarks": "Curtain wall panel lifting perimeter barricaded below; vacuum suction cups tested; installers tied off with taglines controlling swing.",
         "shortLabel": "Act D: Working",
-        "activityCode": "D",
+        "activityCode": "B",
         "requiredPpe": [
           "Heavy-Grip Cut-Proof Gloves (Level 5)",
           "Full Face Safety Glasses",
@@ -464,7 +514,7 @@
         "status": "pass",
         "remarks": "100% tie-off compliance observed for personnel working near leading edges; static lifelines verified; tool lanyards secured.",
         "shortLabel": "Act E: Working",
-        "activityCode": "E",
+        "activityCode": "D",
         "requiredPpe": [
           "Full Body Harness (EN 361)",
           "Double Lanyard with Shock Absorber",
@@ -486,7 +536,7 @@
         "status": "pass",
         "remarks": "Applicators equipped with nitrile gloves and safety glasses; sealant cartridges stored in ventilated container; waste bin provided.",
         "shortLabel": "Act E: Housekeeping",
-        "activityCode": "E",
+        "activityCode": "D",
         "requiredPpe": [
           "Nitrile Chemical Resistant Gloves",
           "Half-Face Organic Vapor / Dust Respirator",
@@ -507,7 +557,7 @@
         "status": "pass",
         "remarks": "ACP panels stacked safely on padded A-frames; tool inspection tags up to date; warehouse aisles clear of obstruction.",
         "shortLabel": "Act F: Housekeeping",
-        "activityCode": "F",
+        "activityCode": "E",
         "requiredPpe": [
           "Cut-Resistant Gloves",
           "Steel-Toe Safety Boots",
@@ -528,7 +578,7 @@
         "status": "pass",
         "remarks": "17 of 17 active personnel equipped with complete mandatory PPE; emergency stairwell access clear of debris.",
         "shortLabel": "Act G: PPE",
-        "activityCode": "G",
+        "activityCode": "F",
         "requiredPpe": [
           "5-Point Mandatory Site PPE",
           "First-Aid Kit with Trauma Bandages",
@@ -549,7 +599,7 @@
         "status": "pass",
         "remarks": "Pre-task safety talk conducted at 07:00 AM; risk assessment communicated; emergency contact numbers verified.",
         "shortLabel": "Act H: Fire",
-        "activityCode": "H",
+        "activityCode": "G",
         "requiredPpe": [
           "Supervisor & Officer Identification",
           "Daily TBM Sign-In Register",
@@ -571,7 +621,7 @@
         "status": "pass",
         "remarks": "Pre-task safety talk conducted at 07:00 AM; risk assessment communicated; emergency contact numbers verified.",
         "shortLabel": "Act I: Fire",
-        "activityCode": "I",
+        "activityCode": "H",
         "requiredPpe": [
           "Supervisor & Officer Identification",
           "Daily TBM Sign-In Register",
@@ -658,17 +708,6 @@
         "priority": "normal",
         "floorOrArea": "33rd & 34th Flr / Pre-Start Assembly",
         "createdAt": "07:05 AM",
-        "dateFormatted": "Oct.31,2026",
-        "pinned": true
-      },
-      {
-        "id": "note-2",
-        "title": "Hot Work Permit & Spark Catcher Verification",
-        "content": "Verified Welder Ricky hot work area on 33rd Flr with Foreman Baring. Fire extinguisher and welding blanket positioned.",
-        "category": "Site Observation",
-        "priority": "urgent",
-        "floorOrArea": "33rd Flr Interior Flashing",
-        "createdAt": "09:20 AM",
         "dateFormatted": "Oct.31,2026",
         "pinned": true
       },

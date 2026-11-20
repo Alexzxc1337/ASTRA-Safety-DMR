@@ -89,7 +89,6 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
   )}`;
 
   // Core & ASTRA Template Form States
-  const [controlNumber, setControlNumber] = useState(nextControlNumber);
   const [irTypes, setIrTypes] = useState<string[]>(['Report Only']);
   const [personCompletingReport, setPersonCompletingReport] = useState(
     'Jemswell Gengone'
@@ -105,9 +104,9 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
   );
   const [dateOfIncident, setDateOfIncident] = useState(metadata.dateFormatted);
   const [timeOfIncident, setTimeOfIncident] = useState('3:00Pm');
-  const [exactLocation, setExactLocation] = useState('Astra Centre');
+  const [exactLocation, setExactLocation] = useState('Vertex Central');
   const [witnessesInput, setWitnessesInput] = useState(
-    'Francisco Quizon Jr.\nVince Ryan Luague'
+    'Rjay Inocencio\nAlfi Aquino'
   );
 
   const [accidentNarrative, setAccidentNarrative] = useState(
@@ -134,10 +133,8 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
   );
 
   const [submittedBy, setSubmittedBy] = useState('Jemswell Gengone');
-  const [projectInCharge, setProjectInCharge] = useState(
-    'Francisco Quizon Jr.'
-  );
-  const [acknowledgedBy, setAcknowledgedBy] = useState('Vince Ryan Luague');
+  const [projectInCharge, setProjectInCharge] = useState('Rjay Inocencio');
+  const [acknowledgedBy, setAcknowledgedBy] = useState('Alfi Aquino');
   const [humanResources, setHumanResources] = useState('');
 
   const [classification, setClassification] =
@@ -164,9 +161,6 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
   const openCreateModal = () => {
     const defaultDate = metadata.dateFormatted || formatManilaDmrDate();
     setEditingIncident(null);
-    setControlNumber(
-      `IR-2026-${String(incidents.length + 1).padStart(3, '0')}`
-    );
     setIrTypes(['Report Only']);
     setPersonCompletingReport(officerName || 'Jemswell Gengone');
     setReportDate(defaultDate);
@@ -178,8 +172,8 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
     );
     setDateOfIncident(defaultDate);
     setTimeOfIncident(formatManilaTime());
-    setExactLocation('Astra Centre');
-    setWitnessesInput('Francisco Quizon Jr.\nVince Ryan Luague');
+    setExactLocation('Vertex Central');
+    setWitnessesInput('Rjay Inocencio\nAlfi Aquino');
     setAccidentNarrative(
       'He refused to comply with the given directive and did not carry out the assigned task.\nFurthermore, he abruptly left his work area without prior approval, permission, or notification to his supervisor. His whereabouts during this period were unknown, and he returned only after an unspecified amount of time.'
     );
@@ -193,8 +187,8 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
     setActionTakenResponsibility('');
     setActionTakenCompletionDate(defaultDate);
     setSubmittedBy(officerName || 'Jemswell Gengone');
-    setProjectInCharge('Francisco Quizon Jr.');
-    setAcknowledgedBy('Vince Ryan Luague');
+    setProjectInCharge('Rjay Inocencio');
+    setAcknowledgedBy('Alfi Aquino');
     setHumanResources('');
     setClassification('near_miss');
     setStatus('open_investigation');
@@ -204,7 +198,6 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
   const openEditModal = (inc: DoleIncidentReport) => {
     const t = normalizeIncidentToAstraTemplate(inc);
     setEditingIncident(inc);
-    setControlNumber(inc.controlNumber);
     setIrTypes(t.irTypes);
     setPersonCompletingReport(t.personCompletingReport);
     setReportDate(t.reportDate);
@@ -252,7 +245,7 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
 
     const payload: DoleIncidentReport = {
       id: editingIncident ? editingIncident.id : `ir-inc-${Date.now()}`,
-      controlNumber: controlNumber.trim() || nextControlNumber,
+      controlNumber: editingIncident?.controlNumber || nextControlNumber,
       establishmentName: 'ASTRA Construction and Development Corp.',
       projectName: metadata.projectName,
       natureOfBusiness:
@@ -556,9 +549,6 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
                       alt="ASTRA"
                       className="w-7 h-7 object-contain"
                     />
-                    <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">
-                      {inc.controlNumber}
-                    </span>
                     {t.irTypes.map((typeTag) => (
                       <span
                         key={typeTag}
@@ -723,13 +713,13 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
                         setConfirmDialog(
                           createDeleteConfirmation(
                             'Incident Report',
-                            `${inc.controlNumber} (${t.personsInvolved})`,
+                            `${t.personsInvolved} (${t.dateOfEvent})`,
                             () => onDeleteIncident(inc.id),
                             'Delete Report'
                           )
                         )
                       }
-                      aria-label={`Delete ${inc.controlNumber}`}
+                      aria-label={`Delete incident report for ${t.personsInvolved}`}
                       className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600 text-xs font-bold flex items-center justify-center cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -780,7 +770,7 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
                 <div>
                   <h2 className="text-sm sm:text-base font-bold">
                     {editingIncident
-                      ? `Edit Incident Report Form (${editingIncident.controlNumber})`
+                      ? 'Edit Incident Report Form'
                       : 'Incident Report Form'}
                   </h2>
                   <p className="text-[11px] text-slate-300">
@@ -861,7 +851,7 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
                   </select>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
                       Person Completing Report
@@ -884,18 +874,6 @@ export const DoleIncidentTab: React.FC<DoleIncidentTabProps> = ({
                       value={reportDate}
                       onChange={(e) => setReportDate(e.target.value)}
                       className="w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      IR Control No.
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={controlNumber}
-                      onChange={(e) => setControlNumber(e.target.value)}
-                      className="w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white font-mono"
                     />
                   </div>
                 </div>

@@ -23,7 +23,7 @@ test('buildWorkspaceCloudPayload produces schema-compliant payload within Firest
   );
 
   assert.equal(payload.ownerId, 'user_123');
-  assert.equal(payload.totalPresent, 17);
+  assert.equal(payload.totalPresent, 21);
   assert.ok(payload.projectName.length >= 1 && payload.projectName.length <= 200);
   assert.ok(payload.workersPayload.length >= 2 && payload.workersPayload.length <= 50000);
   assert.ok(payload.activitiesPayload.length >= 2 && payload.activitiesPayload.length <= 30000);

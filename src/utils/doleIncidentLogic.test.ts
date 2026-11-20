@@ -359,8 +359,8 @@ describe('Incident Report (IR) Management & 6-Digit PIN Logic', () => {
         'Refusal to follow Instruction and Unauthorized Leaving of Work Area',
       dateOfEvent: '8/4/26',
       timeOfEvent: '3:00Pm',
-      locationOfEvent: 'Astra Centre',
-      witnesses: ['Francisco Quizon Jr.', 'Vince Ryan Luague'],
+      locationOfEvent: 'Vertex Central',
+      witnesses: ['Rjay Inocencio', 'Alfi Aquino'],
       accidentNarrative:
         'He refused to comply with the given directive and did not carry out the assigned task.',
       contributingFactorsChecked: ['Other'],
@@ -371,8 +371,8 @@ describe('Incident Report (IR) Management & 6-Digit PIN Logic', () => {
       actionTakenResponsibility: '',
       actionTakenCompletionDate: 'August 4, 2026',
       submittedBy: 'Jemswell Gengone',
-      projectInCharge: 'Francisco Quizon Jr.',
-      acknowledgedBy: 'Vince Ryan Luague',
+      projectInCharge: 'Rjay Inocencio',
+      acknowledgedBy: 'Alfi Aquino',
       humanResources: '',
     };
 
@@ -380,14 +380,26 @@ describe('Incident Report (IR) Management & 6-Digit PIN Logic', () => {
     assert.deepEqual(normalized.irTypes, ['Report Only']);
     assert.equal(normalized.personCompletingReport, 'Jemswell Gengone');
     assert.equal(normalized.personsInvolved, 'Carlo Bacalso');
-    assert.equal(normalized.locationOfEvent, 'Astra Centre');
+    assert.equal(normalized.locationOfEvent, 'Vertex Central');
     assert.deepEqual(normalized.witnesses, [
-      'Francisco Quizon Jr.',
-      'Vince Ryan Luague',
+      'Rjay Inocencio',
+      'Alfi Aquino',
     ]);
     assert.equal(normalized.actionTakenText, 'Already Given Verbal Reprimand');
-    assert.equal(normalized.projectInCharge, 'Francisco Quizon Jr.');
-    assert.equal(normalized.acknowledgedBy, 'Vince Ryan Luague');
+    assert.equal(normalized.projectInCharge, 'Rjay Inocencio');
+    assert.equal(normalized.acknowledgedBy, 'Alfi Aquino');
+
+    // Verify fallback defaults when location / signatories are omitted
+    const minimalReport = {
+      ...TEST_INCIDENTS[0],
+      exactLocation: '',
+      notedByProjectInCharge: '',
+      reviewedBySupervisor: '',
+    };
+    const defaultNormalized = normalizeIncidentToAstraTemplate(minimalReport);
+    assert.equal(defaultNormalized.locationOfEvent, 'Vertex Central');
+    assert.equal(defaultNormalized.projectInCharge, 'Rjay Inocencio');
+    assert.equal(defaultNormalized.acknowledgedBy, 'Alfi Aquino');
 
     const pdfDoc = buildAstraIncidentReportPdfDoc(carloReport);
     assert.equal(pdfDoc.getNumberOfPages(), 2);

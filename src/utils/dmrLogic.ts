@@ -41,7 +41,21 @@ export interface Worker {
   afternoonStatus?: AttendanceStatus;
   activityCode: string; // e.g. 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'
   subGroup: number; // 1 or 2 (used for multi-group activities like B - 2 groups)
+  skills?: string[]; // Optional list of worker trade skills (e.g. ["ACP Cladding", "Gondola Operation"])
 }
+
+export const COMMON_WORKER_SKILLS: string[] = [
+  'ACP Cladding Installation',
+  'SMAW Structural Welding',
+  'Gondola Operation',
+  'Sealant Application',
+  'Curtain Wall & Backpan',
+  'Scaffolding Erection',
+  'Power Tool & Grinder Fabrication',
+  'Material Rigging & Handling',
+  'Site Safety Inspection',
+  'Crew Supervision & Layout',
+];
 
 export interface ActivitySection {
   code: string; // 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'
@@ -274,187 +288,215 @@ export const INITIAL_ACTIVITIES: ActivitySection[] = [
 ];
 
 export const INITIAL_WORKERS: Worker[] = [
-  // Activity A
-  {
-    id: 'w-michael',
-    name: 'michael',
-    position: 'Labor',
-    roleLabel: 'labor',
-    status: 'present',
-    activityCode: 'A',
-    subGroup: 1,
-  },
-  {
-    id: 'w-junry',
-    name: 'Junry',
-    position: 'Labor',
-    roleLabel: 'labor',
-    status: 'present',
-    activityCode: 'A',
-    subGroup: 1,
-  },
-  // Activity B - Group 1
-  {
-    id: 'w-baring',
-    name: 'Baring',
-    position: 'Foreman',
-    roleLabel: 'Foreman',
-    status: 'present',
-    activityCode: 'B',
-    subGroup: 1,
-  },
-  {
-    id: 'w-ricky',
-    name: 'Ricky',
-    position: 'Welder',
-    roleLabel: 'welder',
-    status: 'present',
-    activityCode: 'B',
-    subGroup: 1,
-  },
-  // Activity B - Group 2
-  {
-    id: 'w-dino',
-    name: 'Dino',
-    position: 'Labor',
-    roleLabel: 'labor',
-    status: 'present',
-    activityCode: 'B',
-    subGroup: 2,
-  },
-  {
-    id: 'w-marwin',
-    name: 'Marwin',
-    position: 'Installer',
-    roleLabel: 'installer',
-    status: 'present',
-    activityCode: 'B',
-    subGroup: 2,
-  },
-  // Activity C
-  {
-    id: 'w-jomar',
-    name: 'jomar',
-    position: 'Leadman/Installer',
-    roleLabel: 'leadman installer',
-    status: 'present',
-    activityCode: 'C',
-    subGroup: 1,
-  },
-  {
-    id: 'w-jesrill',
-    name: 'Jesrill',
-    position: 'Labor',
-    roleLabel: 'labor',
-    status: 'present',
-    activityCode: 'C',
-    subGroup: 1,
-  },
-  {
-    id: 'w-saturnino',
-    name: 'Saturnino',
-    position: 'Labor',
-    roleLabel: 'labor',
-    status: 'present',
-    activityCode: 'C',
-    subGroup: 1,
-  },
-  // Activity D
-  {
-    id: 'w-miro',
-    name: 'Miro',
-    position: 'Labor',
-    roleLabel: 'labor',
-    status: 'present',
-    activityCode: 'D',
-    subGroup: 1,
-  },
-  {
-    id: 'w-berto',
-    name: 'Berto',
-    position: 'Installer',
-    roleLabel: 'installer',
-    status: 'present',
-    activityCode: 'D',
-    subGroup: 1,
-  },
-  // Activity E
-  {
-    id: 'w-dennis',
-    name: 'DEnnis',
-    position: 'Sealant Applicator',
-    roleLabel: 'Sealant applicator',
-    status: 'present',
-    activityCode: 'E',
-    subGroup: 1,
-  },
-  // Activity F
   {
     id: 'w-bohol',
-    name: 'Bohol bazil key',
+    name: 'BOHOL BAZIL KEY',
     position: 'Warehouseman',
-    roleLabel: '',
+    roleLabel: 'WAREHOUSEMAN',
     status: 'present',
     activityCode: 'F',
     subGroup: 1,
-  },
-  // Activity G
-  {
-    id: 'w-alex',
-    name: 'Alex',
-    position: 'Safety Officer II',
-    roleLabel: '',
-    status: 'present',
-    activityCode: 'G',
-    subGroup: 1,
-  },
-  // Activity H
-  {
-    id: 'w-rj',
-    name: 'Rj',
-    position: 'Supervisor',
-    roleLabel: '',
-    status: 'present',
-    activityCode: 'H',
-    subGroup: 1,
+    skills: ['Tool & Material Inventory', 'Chemical SDS Storage'],
   },
   {
     id: 'w-reneil',
-    name: 'Foreman Reneil',
+    name: 'LINGON, RENIEL',
     position: 'Foreman',
-    roleLabel: '',
+    roleLabel: 'FOREMAN FAÇADE',
     status: 'present',
     activityCode: 'H',
     subGroup: 1,
+    skills: ['Crew Supervision & Layout', 'Curtain Wall & Backpan', 'ACP Cladding Installation'],
   },
-  // Activity I
   {
-    id: 'w-alfi',
-    name: 'Alfi',
-    position: 'Project In charge',
-    roleLabel: '',
+    id: 'w-junry',
+    name: 'JUNRY,CLAMONTE',
+    position: 'Labor',
+    roleLabel: 'LABOR/façade',
+    status: 'present',
+    activityCode: 'A',
+    subGroup: 1,
+    skills: ['ACP Cladding Assistance', 'Scaffolding Support'],
+  },
+  {
+    id: 'w-miro',
+    name: 'SALVADOR, MIRO JR.',
+    position: 'Labor',
+    roleLabel: 'LABOR/façade',
+    status: 'present',
+    activityCode: 'D',
+    subGroup: 1,
+    skills: ['End Flashing Fabrication Support', 'Power Tool & Grinder Fabrication'],
+  },
+  {
+    id: 'w-jesrill',
+    name: 'JIESREL, DE JESUS',
+    position: 'Labor',
+    roleLabel: 'LABOR/façade',
+    status: 'present',
+    activityCode: 'C',
+    subGroup: 1,
+    skills: ['Backpan Installation Support', 'Material Rigging & Handling'],
+  },
+  {
+    id: 'w-michael',
+    name: 'MICHAEL,TOLENTINO',
+    position: 'Labor',
+    roleLabel: 'LABOR/façade',
+    status: 'present',
+    activityCode: 'A',
+    subGroup: 1,
+    skills: ['ACP Cladding Assistance', 'Material Rigging & Handling'],
+  },
+  {
+    id: 'w-ricky',
+    name: 'ricky,tolentino',
+    position: 'Welder',
+    roleLabel: 'WELDER',
+    status: 'present',
+    activityCode: 'B',
+    subGroup: 1,
+    skills: ['Bracket & Angle Bar Fabrication', 'Power Tool & Grinder Fabrication'],
+  },
+  {
+    id: 'w-baring',
+    name: 'albert,baring',
+    position: 'Welder',
+    roleLabel: 'WELDER',
+    status: 'present',
+    activityCode: 'B',
+    subGroup: 1,
+    skills: ['SMAW Structural Welding', 'Bracket & Angle Bar Fabrication'],
+  },
+  {
+    id: 'w-jhon-eric',
+    name: 'jhon eric, inoc',
+    position: 'Labor',
+    roleLabel: 'LABOR/façade',
+    status: 'present',
+    activityCode: 'C',
+    subGroup: 1,
+    skills: ['Curtain Wall & Backpan', 'Material Rigging & Handling'],
+  },
+  {
+    id: 'w-jeremie',
+    name: 'jeremie, inggo',
+    position: 'Safety Officer II',
+    roleLabel: 'SAFETY OFFICER 2',
+    status: 'present',
+    activityCode: 'G',
+    subGroup: 1,
+    skills: ['Site Safety Inspection', 'OSHS Rule 1050 WAIR Compliance', 'Hazard & JHA Audit'],
+  },
+  {
+    id: 'w-marwin',
+    name: 'Marwin,cagigas',
+    position: 'Installer',
+    roleLabel: 'installer/facade',
+    status: 'present',
+    activityCode: 'B',
+    subGroup: 2,
+    skills: ['ACP Cladding Installation', 'Power Tool & Grinder Fabrication'],
+  },
+  {
+    id: 'w-roselyn',
+    name: 'roselyn,loquez',
+    position: 'Sealant Applicator',
+    roleLabel: 'sealant Applicator',
+    status: 'present',
+    activityCode: 'E',
+    subGroup: 1,
+    skills: ['Sealant Application', 'Weatherproofing & Joint Finishing'],
+  },
+  {
+    id: 'w-dino',
+    name: 'DINO,PITOGO',
+    position: 'Labor',
+    roleLabel: 'LABOR/façade',
+    status: 'present',
+    activityCode: 'B',
+    subGroup: 2,
+    skills: ['Interior Flashing Support', 'Material Rigging & Handling'],
+  },
+  {
+    id: 'w-saturnino',
+    name: 'SATURNINO,MARANGA',
+    position: 'Labor',
+    roleLabel: 'LABOR/façade',
+    status: 'present',
+    activityCode: 'C',
+    subGroup: 1,
+    skills: ['Backpan & Flashing Support', 'Housekeeping & Material Sorting'],
+  },
+  {
+    id: 'w-delmark',
+    name: 'delmark,alarcon',
+    position: 'Installer',
+    roleLabel: 'installer/facade',
+    status: 'present',
+    activityCode: 'A',
+    subGroup: 1,
+    skills: ['ACP Cladding Installation', 'Curtain Wall & Backpan'],
+  },
+  {
+    id: 'w-christian',
+    name: 'christian,quirante',
+    position: 'Installer',
+    roleLabel: 'installer/facade',
+    status: 'present',
+    activityCode: 'C',
+    subGroup: 1,
+    skills: ['Curtain Wall & Backpan', 'ACP Cladding Installation'],
+  },
+  {
+    id: 'w-alex',
+    name: 'ALEX,ROMULO',
+    position: 'Safety Officer II',
+    roleLabel: 'SAFETY OFFICER 2',
+    status: 'present',
+    activityCode: 'G',
+    subGroup: 1,
+    skills: ['Site Safety Inspection', 'OSHS Rule 1050 WAIR Compliance', 'Hazard & JHA Audit'],
+  },
+  {
+    id: 'w-junry-2',
+    name: 'junry,clamonte',
+    position: 'Labor',
+    roleLabel: 'LABOR/façade',
     status: 'present',
     activityCode: 'I',
     subGroup: 1,
-  },
-  // Additional standby / off-duty roster workers that can be toggled Present
-  {
-    id: 'w-carlo',
-    name: 'Carlo',
-    position: 'Skilled/Installer',
-    roleLabel: 'skilled installer',
-    status: 'absent',
-    activityCode: 'A',
-    subGroup: 1,
+    skills: ['ACP Cladding Assistance', 'Material Rigging & Handling'],
   },
   {
-    id: 'w-ramon',
-    name: 'Ramon',
-    position: 'Skilled/Mason',
-    roleLabel: 'mason',
-    status: 'off',
-    activityCode: 'C',
+    id: 'w-berto',
+    name: 'roberto,taburnal',
+    position: 'Sealant Applicator',
+    roleLabel: 'sealant applicator',
+    status: 'present',
+    activityCode: 'D',
     subGroup: 1,
+    skills: ['Sealant Application', 'Weatherproofing & Joint Finishing'],
+  },
+  {
+    id: 'w-dennis',
+    name: 'DENNIS,BUCACAO',
+    position: 'Sealant Applicator',
+    roleLabel: 'sealant applicator',
+    status: 'present',
+    activityCode: 'E',
+    subGroup: 1,
+    skills: ['Sealant Application', 'Weatherproofing & Joint Finishing', 'Gondola Operation'],
+  },
+  {
+    id: 'w-elmar',
+    name: 'ELMAR  ,ALTARIBA',
+    position: 'Sealant Applicator',
+    roleLabel: 'sealant applicator',
+    status: 'present',
+    activityCode: 'E',
+    subGroup: 1,
+    skills: ['Sealant Application', 'Weatherproofing & Joint Finishing'],
   },
 ];
 
@@ -747,7 +789,9 @@ export function computePositionCounts(
 
   for (const w of workers) {
     if (isWorkerPresentOnDay(w, session)) {
-      counts[w.position] = (counts[w.position] || 0) + 1;
+      const normalizedPos: PositionCategory =
+        (w.position as string) === 'Fitter' ? 'Welder' : w.position;
+      counts[normalizedPos] = (counts[normalizedPos] || 0) + 1;
     }
   }
   return counts;
@@ -1219,4 +1263,298 @@ export function computeDailyTargetsProgress(
   };
 }
 
+/**
+ * Normalizes a comma-separated string or array of strings into a deduplicated array of non-empty tags.
+ */
+export function parseProfileTagList(
+  input: string | string[] | undefined | null
+): string[] {
+  if (!input) return [];
+  const rawList = Array.isArray(input) ? input : input.split(',');
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of rawList) {
+    const trimmed = String(item).trim();
+    if (!trimmed) continue;
+    const lower = trimmed.toLowerCase();
+    if (!seen.has(lower)) {
+      seen.add(lower);
+      result.push(trimmed);
+    }
+  }
+  return result;
+}
+
+/**
+ * Hydrates persisted workers with default skills from INITIAL_WORKERS
+ * when a saved worker lacks skills, and normalizes legacy Fitter positions to Welder,
+ * while preserving all user edits.
+ */
+export function hydrateWorkerProfiles(workers: Worker[]): Worker[] {
+  const defaultMap = new Map<string, Worker>(
+    INITIAL_WORKERS.map((w) => [w.id, w])
+  );
+  return workers.map((w) => {
+    const def = defaultMap.get(w.id);
+    const raw = w as Worker & { certifications?: unknown };
+    const { certifications: _legacyCerts, ...rest } = raw;
+    const isLegacyFitter = (raw.position as string) === 'Fitter';
+    const normalizedPosition: PositionCategory = isLegacyFitter
+      ? 'Welder'
+      : raw.position;
+    const normalizedRoleLabel =
+      isLegacyFitter && raw.roleLabel.trim().toUpperCase() === 'FITTER'
+        ? 'WELDER'
+        : raw.roleLabel;
+    return {
+      ...rest,
+      position: normalizedPosition,
+      roleLabel: normalizedRoleLabel,
+      skills:
+        raw.skills !== undefined
+          ? parseProfileTagList(raw.skills)
+          : def?.skills
+          ? [...def.skills]
+          : [],
+    };
+  });
+}
+
+export interface CreateWorkerProfileInput {
+  name: string;
+  position: PositionCategory;
+  roleLabel?: string;
+  status?: AttendanceStatus;
+  activityCode?: string;
+  subGroup?: number;
+  skills?: string[] | string;
+}
+
+/**
+ * Creates a normalized Worker profile object with Name, Position, and optional skills.
+ */
+export function createWorkerProfile(
+  input: CreateWorkerProfileInput,
+  customId?: string
+): Worker {
+  const status = input.status || 'present';
+  return {
+    id: customId || `w-${Date.now()}`,
+    name: input.name.trim(),
+    position: input.position,
+    roleLabel: (input.roleLabel ?? '').trim(),
+    status,
+    morningStatus: status,
+    afternoonStatus: status,
+    activityCode:
+      input.activityCode !== undefined ? input.activityCode : 'A',
+    subGroup: input.subGroup || 1,
+    skills: parseProfileTagList(input.skills),
+  };
+}
+
+/**
+ * Unassigns a worker from their current activity task while preserving their profile and attendance status.
+ */
+export function unassignWorkerFromActivity(worker: Worker): Worker {
+  return {
+    ...worker,
+    activityCode: '',
+  };
+}
+
+/**
+ * Updates an existing worker profile by ID, normalizing skills.
+ */
+export function updateWorkerProfile(
+  workers: Worker[],
+  updated: Worker
+): Worker[] {
+  const normalized: Worker = {
+    ...updated,
+    name: updated.name.trim(),
+    roleLabel: (updated.roleLabel ?? '').trim(),
+    skills: parseProfileTagList(updated.skills),
+  };
+  return workers.map((w) => (w.id === normalized.id ? normalized : w));
+}
+
+/**
+ * Removes a worker profile from the roster by ID.
+ */
+export function deleteWorkerProfile(
+  workers: Worker[],
+  workerId: string
+): Worker[] {
+  return workers.filter((w) => w.id !== workerId);
+}
+
+/**
+ * Resolves the persisted worker roster across reloads and calendar days.
+ * When savedWorkers is a valid array (including user edits, additions, or removals),
+ * it is preserved as-is without resetting to INITIAL_WORKERS or altering attendance/details daily.
+ */
+export function resolvePersistedWorkers(
+  savedWorkers: Worker[] | null | undefined,
+  fallbackInitialWorkers: Worker[] = INITIAL_WORKERS
+): Worker[] {
+  if (Array.isArray(savedWorkers)) {
+    return hydrateWorkerProfiles(savedWorkers);
+  }
+  return hydrateWorkerProfiles(fallbackInitialWorkers);
+}
+
+/**
+ * Generates sequential uppercase activity letter codes: 0 -> 'A', 25 -> 'Z', 26 -> 'AA', etc.
+ */
+export function getSequentialActivityCode(index: number): string {
+  if (index < 0) return 'A';
+  let n = index;
+  let result = '';
+  while (n >= 0) {
+    result = String.fromCharCode(65 + (n % 26)) + result;
+    n = Math.floor(n / 26) - 1;
+  }
+  return result;
+}
+
+/**
+ * Re-assigns sequential Activity Letter Codes ('A', 'B', 'C', ...) based on array order
+ * and returns the mapping from previous code -> new code.
+ */
+export function resequenceActivities(activities: ActivitySection[]): {
+  activities: ActivitySection[];
+  codeMap: Record<string, string>;
+} {
+  const codeMap: Record<string, string> = {};
+  const nextActivities = activities.map((act, idx) => {
+    const nextCode = getSequentialActivityCode(idx);
+    if (act.code) {
+      codeMap[act.code] = nextCode;
+    }
+    return {
+      ...act,
+      code: nextCode,
+    };
+  });
+  return { activities: nextActivities, codeMap };
+}
+
+/**
+ * Deletes an activity by code, automatically re-letters remaining activities ('A', 'B', 'C'...),
+ * and updates worker and safety checklist activityCode references cleanly.
+ */
+export function deleteActivityAndResequence(params: {
+  activities: ActivitySection[];
+  workers: Worker[];
+  safetyItems?: SafetyChecklistItem[];
+  codeToDelete: string;
+}): {
+  activities: ActivitySection[];
+  workers: Worker[];
+  safetyItems: SafetyChecklistItem[];
+} {
+  const { activities, workers, safetyItems = [], codeToDelete } = params;
+  const remaining = activities.filter((a) => a.code !== codeToDelete);
+  const { activities: nextActivities, codeMap } = resequenceActivities(remaining);
+  const fallbackCode = nextActivities[0]?.code || '';
+
+  const nextWorkers = workers.map((w) => {
+    if (w.activityCode === codeToDelete) {
+      return { ...w, activityCode: fallbackCode };
+    }
+    const mapped = codeMap[w.activityCode];
+    return mapped && mapped !== w.activityCode
+      ? { ...w, activityCode: mapped }
+      : w;
+  });
+
+  const nextSafetyItems = safetyItems.map((item) => {
+    if (!item.activityCode) return item;
+    if (item.activityCode === codeToDelete) {
+      return { ...item, activityCode: undefined };
+    }
+    const mapped = codeMap[item.activityCode];
+    return mapped && mapped !== item.activityCode
+      ? { ...item, activityCode: mapped }
+      : item;
+  });
+
+  return {
+    activities: nextActivities,
+    workers: nextWorkers,
+    safetyItems: nextSafetyItems,
+  };
+}
+
+/**
+ * Reorders an activity card from fromIndex to toIndex, automatically re-letters all activities ('A', 'B', 'C'...),
+ * and remaps workers and safety checklist items so crew assignments follow the moved activity.
+ */
+export function reorderActivitiesAndResequence(params: {
+  activities: ActivitySection[];
+  workers: Worker[];
+  safetyItems?: SafetyChecklistItem[];
+  fromIndex: number;
+  toIndex: number;
+}): {
+  activities: ActivitySection[];
+  workers: Worker[];
+  safetyItems: SafetyChecklistItem[];
+} {
+  const { activities, workers, safetyItems = [], fromIndex, toIndex } = params;
+  if (
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= activities.length ||
+    toIndex >= activities.length ||
+    fromIndex === toIndex
+  ) {
+    return { activities, workers, safetyItems };
+  }
+
+  const reordered = [...activities];
+  const [moved] = reordered.splice(fromIndex, 1);
+  reordered.splice(toIndex, 0, moved);
+
+  const { activities: nextActivities, codeMap } = resequenceActivities(reordered);
+
+  const nextWorkers = workers.map((w) => {
+    const mapped = codeMap[w.activityCode];
+    return mapped && mapped !== w.activityCode
+      ? { ...w, activityCode: mapped }
+      : w;
+  });
+
+  const nextSafetyItems = safetyItems.map((item) => {
+    if (!item.activityCode) return item;
+    const mapped = codeMap[item.activityCode];
+    return mapped && mapped !== item.activityCode
+      ? { ...item, activityCode: mapped }
+      : item;
+  });
+
+  return {
+    activities: nextActivities,
+    workers: nextWorkers,
+    safetyItems: nextSafetyItems,
+  };
+}
+
+/**
+ * Appends a new activity with the next sequential Activity Letter Code.
+ */
+export function addActivityAndResequence(
+  activities: ActivitySection[],
+  newActivity: Omit<ActivitySection, 'code'> & { code?: string }
+): ActivitySection[] {
+  const nextCode = getSequentialActivityCode(activities.length);
+  return [
+    ...activities,
+    {
+      ...newActivity,
+      code: nextCode,
+    },
+  ];
+}
 

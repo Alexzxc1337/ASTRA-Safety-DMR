@@ -53,7 +53,7 @@ export const AstraIrFormPreviewModal: React.FC<AstraIrFormPreviewModalProps> = (
               Incident Report Form — PDF Template Preview (2 Pages)
             </h2>
             <p className="text-[11px] text-slate-300">
-              {incident.controlNumber} • {t.personsInvolved}
+              {t.personsInvolved} • {t.dateOfEvent}
             </p>
           </div>
 

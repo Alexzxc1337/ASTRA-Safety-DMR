@@ -7,27 +7,24 @@ import {
   Check,
   X,
   UserPlus,
+  UserMinus,
   ArrowRightLeft,
-  Camera,
   CheckSquare,
   Square,
-  Sun,
-  Sunset,
-  RotateCcw,
   Trash2,
+  GripVertical,
 } from 'lucide-react';
 import {
   ActivitySection,
   Worker,
   toggleActivityPhotoStatus,
-  computeActivityPhotoProgress,
   isWorkerPresentOnDay,
-  formatManilaTime,
+  getSequentialActivityCode,
+  unassignWorkerFromActivity,
 } from '../utils/dmrLogic';
 import {
   ConfirmDialogConfig,
   createDeleteConfirmation,
-  createActionConfirmation,
 } from '../utils/confirmLogic';
 import { ConfirmActionModal } from './ConfirmActionModal';
 
@@ -37,6 +34,7 @@ interface ActivitiesTabProps {
   onUpdateActivity: (activity: ActivitySection) => void;
   onAddActivity: (activity: ActivitySection) => void;
   onDeleteActivity?: (code: string) => void;
+  onReorderActivities?: (fromIndex: number, toIndex: number) => void;
   onUpdateWorker: (worker: Worker) => void;
 }
 
@@ -46,6 +44,7 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
   onUpdateActivity,
   onAddActivity,
   onDeleteActivity,
+  onReorderActivities,
   onUpdateWorker,
 }) => {
   const [editingCode, setEditingCode] = useState<string | null>(null);
@@ -61,8 +60,13 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
   const [newActSubGroups, setNewActSubGroups] = useState(false);
 
   const [assignModalActivityCode, setAssignModalActivityCode] = useState<string | null>(null);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
-  const photoProgress = computeActivityPhotoProgress(activities);
+  const firstCode = activities[0]?.code || 'A';
+  const lastCode = activities[activities.length - 1]?.code || firstCode;
+  const activityRangeLabel =
+    activities.length > 0 ? `${firstCode} – ${lastCode}` : 'None';
 
   const startEditing = (act: ActivitySection) => {
     setEditingCode(act.code);
@@ -81,9 +85,7 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
   };
 
   const handleOpenNewActivity = () => {
-    const nextCharCode = 65 + activities.length;
-    const defaultLetter =
-      nextCharCode <= 90 ? String.fromCharCode(nextCharCode) : `J${activities.length}`;
+    const defaultLetter = getSequentialActivityCode(activities.length);
     setNewActCode(defaultLetter);
     setNewActTitle('');
     setNewActSubGroups(false);
@@ -92,9 +94,10 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
 
   const handleCreateActivity = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newActCode.trim() || !newActTitle.trim()) return;
+    if (!newActTitle.trim()) return;
+    const assignedCode = getSequentialActivityCode(activities.length);
     onAddActivity({
-      code: newActCode.trim().toUpperCase(),
+      code: assignedCode,
       punctuation: ')',
       title: newActTitle.trim(),
       hasSubGroups: newActSubGroups,
@@ -104,179 +107,166 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
     setShowAddActivityModal(false);
   };
 
-  const handleMarkAllShiftPhotos = (period: 'morning' | 'afternoon') => {
-    const nowTime = formatManilaTime();
-    activities.forEach((act) => {
-      if (period === 'morning' && !act.morningPhotoTaken) {
-        onUpdateActivity({
-          ...act,
-          morningPhotoTaken: true,
-          morningPhotoTime: nowTime,
-        });
-      } else if (period === 'afternoon' && !act.afternoonPhotoTaken) {
-        onUpdateActivity({
-          ...act,
-          afternoonPhotoTaken: true,
-          afternoonPhotoTime: nowTime,
-        });
+  const handleCardTouchMove = (e: React.TouchEvent) => {
+    if (draggedIndex === null) return;
+    const touch = e.touches[0];
+    if (!touch) return;
+    const el = document
+      .elementFromPoint(touch.clientX, touch.clientY)
+      ?.closest('[data-activity-index]');
+    if (el) {
+      const targetIdx = Number(el.getAttribute('data-activity-index'));
+      if (!Number.isNaN(targetIdx)) {
+        setDragOverIndex(targetIdx);
       }
-    });
+    }
   };
 
-  const handleResetAllPhotoChecks = () => {
-    activities.forEach((act) => {
-      if (act.morningPhotoTaken || act.afternoonPhotoTaken) {
-        onUpdateActivity({
-          ...act,
-          morningPhotoTaken: false,
-          afternoonPhotoTaken: false,
-          morningPhotoTime: undefined,
-          afternoonPhotoTime: undefined,
-        });
-      }
-    });
+  const handleCardTouchEnd = () => {
+    if (
+      draggedIndex !== null &&
+      dragOverIndex !== null &&
+      draggedIndex !== dragOverIndex
+    ) {
+      onReorderActivities?.(draggedIndex, dragOverIndex);
+    }
+    setDraggedIndex(null);
+    setDragOverIndex(null);
   };
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-5 space-y-3">
-        <div className="flex items-start sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+    <div className="space-y-3 sm:space-y-5">
+      <section className="rounded-2xl bg-white border border-slate-200 p-3 sm:p-4">
+        <div className="flex items-center justify-between gap-2.5">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500">
-              Morning & Afternoon Work Breakdown
-            </p>
             <h2
               data-testid="activities-main-heading"
-              className="text-[13px] sm:text-lg font-bold text-slate-900 leading-snug mt-0.5"
+              className="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate"
             >
-              Site Activities & Crew Deployment (A – I)
+              Site Activities ({activityRangeLabel})
             </h2>
+            <p
+              data-testid="activities-main-subtitle"
+              className="text-[11px] sm:text-xs font-medium text-slate-500 leading-snug mt-0.5"
+            >
+              Drag handle to reorder
+            </p>
           </div>
 
           <button
             type="button"
             onClick={handleOpenNewActivity}
-            className="min-h-[34px] sm:min-h-[38px] px-2.5 sm:px-3 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] sm:text-xs font-semibold flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[34px] sm:min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] sm:text-xs font-semibold flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>Add Activity</span>
           </button>
         </div>
-
-        {/* Compact Timestamp & Location Photo Check Reference Bar (Morning & Afternoon) */}
-        <div
-          data-testid="photo-check-reference-bar"
-          className="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-6 h-6 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
-              <Camera className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] sm:text-xs font-bold text-slate-900 leading-snug">
-                Timestamp & Location Photo Check Reference
-              </p>
-              <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
-                Morning (AM):{' '}
-                <strong className="text-slate-900 font-mono">
-                  {photoProgress.morningDoneCount}/{photoProgress.totalActivities}
-                </strong>{' '}
-                · Afternoon (PM):{' '}
-                <strong className="text-slate-900 font-mono">
-                  {photoProgress.afternoonDoneCount}/{photoProgress.totalActivities}
-                </strong>
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 sm:flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              data-testid="check-all-am-btn"
-              onClick={() =>
-                setConfirmDialog(
-                  createActionConfirmation(
-                    'Check All Morning (AM) Photos?',
-                    `Mark all ${activities.length} site activities as Morning (AM) photo taken?`,
-                    'Check All AM',
-                    'primary',
-                    () => handleMarkAllShiftPhotos('morning')
-                  )
-                )
-              }
-              className="min-h-[32px] sm:min-h-[34px] px-2 sm:px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Sun className="w-3 h-3 shrink-0" />
-              <span>Check All AM</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="check-all-pm-btn"
-              onClick={() =>
-                setConfirmDialog(
-                  createActionConfirmation(
-                    'Check All Afternoon (PM) Photos?',
-                    `Mark all ${activities.length} site activities as Afternoon (PM) photo taken?`,
-                    'Check All PM',
-                    'primary',
-                    () => handleMarkAllShiftPhotos('afternoon')
-                  )
-                )
-              }
-              className="min-h-[32px] sm:min-h-[34px] px-2 sm:px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Sunset className="w-3 h-3 shrink-0" />
-              <span>Check All PM</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="reset-photo-checks-btn"
-              onClick={() =>
-                setConfirmDialog(
-                  createActionConfirmation(
-                    'Reset All Photo Checks?',
-                    'Are you sure you want to clear all Morning (AM) and Afternoon (PM) photo check marks across all activities?',
-                    'Reset Checks',
-                    'warning',
-                    () => handleResetAllPhotoChecks()
-                  )
-                )
-              }
-              title="Clear all photo check marks for a new day"
-              className="min-h-[32px] sm:min-h-[34px] px-2 sm:px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-[11px] font-semibold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3 shrink-0" />
-              <span>Reset Checks</span>
-            </button>
-          </div>
-        </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {activities.map((act) => {
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+        {activities.map((act, index) => {
           const assignedWorkers = workers.filter(
             (w) => w.activityCode === act.code && isWorkerPresentOnDay(w, 'full_day')
           );
           const isEditing = editingCode === act.code;
           const amDone = !!act.morningPhotoTaken;
           const pmDone = !!act.afternoonPhotoTaken;
+          const isBeingDragged = draggedIndex === index;
+          const isDropTarget =
+            draggedIndex !== null &&
+            dragOverIndex === index &&
+            draggedIndex !== index;
 
           return (
             <div
               key={act.code}
-              className={`rounded-2xl bg-white border p-4 sm:p-5 flex flex-col justify-between gap-4 transition-colors ${
-                amDone && pmDone
+              data-activity-index={index}
+              data-testid={`activity-card-${act.code}`}
+              draggable={!isEditing && Boolean(onReorderActivities)}
+              onDragStart={(e) => {
+                if (isEditing || !onReorderActivities) {
+                  e.preventDefault();
+                  return;
+                }
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', String(index));
+                setDraggedIndex(index);
+                setDragOverIndex(index);
+              }}
+              onDragOver={(e) => {
+                if (!onReorderActivities) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (dragOverIndex !== index) {
+                  setDragOverIndex(index);
+                }
+              }}
+              onDragEnter={(e) => {
+                if (!onReorderActivities) return;
+                e.preventDefault();
+                setDragOverIndex(index);
+              }}
+              onDrop={(e) => {
+                if (!onReorderActivities) return;
+                e.preventDefault();
+                const rawFrom = e.dataTransfer.getData('text/plain');
+                const fromIdx =
+                  draggedIndex !== null
+                    ? draggedIndex
+                    : rawFrom !== ''
+                    ? Number(rawFrom)
+                    : -1;
+                if (fromIdx >= 0 && fromIdx !== index) {
+                  onReorderActivities(fromIdx, index);
+                }
+                setDraggedIndex(null);
+                setDragOverIndex(null);
+              }}
+              onDragEnd={() => {
+                setDraggedIndex(null);
+                setDragOverIndex(null);
+              }}
+              className={`rounded-2xl bg-white border p-3 sm:p-4 flex flex-col justify-between gap-3 transition-all ${
+                !isEditing && onReorderActivities ? 'cursor-grab active:cursor-grabbing' : ''
+              } ${
+                isBeingDragged
+                  ? 'opacity-55 border-slate-400'
+                  : isDropTarget
+                  ? 'border-amber-500 ring-2 ring-amber-200 bg-amber-50/30'
+                  : amDone && pmDone
                   ? 'border-emerald-300'
                   : 'border-slate-200'
               }`}
             >
               <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-1.5 sm:gap-2.5">
+                  <div className="flex items-start gap-1.5 sm:gap-2.5 min-w-0 flex-1">
+                    {onReorderActivities && !isEditing && (
+                      <div
+                        data-testid={`drag-activity-handle-${act.code}`}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Drag to reorder Activity ${act.code}`}
+                        title="Drag to reorder activity"
+                        onTouchStart={() => {
+                          setDraggedIndex(index);
+                          setDragOverIndex(index);
+                        }}
+                        onTouchMove={handleCardTouchMove}
+                        onTouchEnd={handleCardTouchEnd}
+                        onTouchCancel={() => {
+                          setDraggedIndex(null);
+                          setDragOverIndex(null);
+                        }}
+                        className="w-6 h-8 sm:w-7 sm:h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0 touch-none cursor-grab active:cursor-grabbing select-none"
+                      >
+                        <GripVertical className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      </div>
+                    )}
                     <div
-                      className={`w-10 h-10 rounded-xl border font-bold font-mono text-base flex items-center justify-center shrink-0 ${
+                      data-testid={`activity-code-badge-${act.code}`}
+                      className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl border font-bold font-mono text-xs sm:text-sm flex items-center justify-center shrink-0 ${
                         amDone && pmDone
                           ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                           : 'bg-amber-50 border-amber-200 text-amber-800'
@@ -324,16 +314,16 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                         </div>
                       </div>
                     ) : (
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                      <div className="min-w-0 flex-1 pt-0.5">
+                        <h3 className="text-[13px] sm:text-sm font-semibold text-slate-900 leading-snug break-words">
                           {act.title}
                         </h3>
-                        <p className="text-xs text-slate-500 mt-1">
-                          <span>{assignedWorkers.length} Present Pax</span>
+                        <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-tight">
+                          <span>{assignedWorkers.length} Pax</span>
                           {act.hasSubGroups && (
                             <>
                               <span aria-hidden="true"> · </span>
-                              <span>2 Sub-Groups</span>
+                              <span>2 Groups</span>
                             </>
                           )}
                           <span aria-hidden="true"> · </span>
@@ -345,12 +335,12 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                             }
                           >
                             {amDone && pmDone
-                              ? 'AM & PM Photos Taken'
+                              ? 'AM & PM Done'
                               : amDone
-                              ? 'AM Photo Taken · PM Pending'
+                              ? 'AM Done · PM Pending'
                               : pmDone
-                              ? 'PM Photo Taken · AM Pending'
-                              : 'AM & PM Photos Pending'}
+                              ? 'PM Done · AM Pending'
+                              : 'AM & PM Pending'}
                           </span>
                         </p>
                       </div>
@@ -358,14 +348,14 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                   </div>
 
                   {!isEditing && (
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-0.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => startEditing(act)}
                         aria-label={`Edit activity ${act.code}`}
-                        className="min-h-[40px] min-w-[40px] rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+                        className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
                       >
-                        <Edit3 className="w-4 h-4" />
+                        <Edit3 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </button>
                       {onDeleteActivity && (
                         <button
@@ -382,9 +372,9 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                             )
                           }
                           aria-label={`Delete activity ${act.code}`}
-                          className="min-h-[40px] min-w-[40px] rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
+                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </button>
                       )}
                     </div>
@@ -395,7 +385,7 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                 <div
                   role="group"
                   aria-label={`Timestamp camera photo check reference for Activity ${act.code}`}
-                  className="mt-3.5 grid grid-cols-2 gap-2"
+                  className="mt-2.5 sm:mt-3 grid grid-cols-2 gap-2"
                 >
                   <button
                     type="button"
@@ -405,7 +395,7 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                     onClick={() =>
                       onUpdateActivity(toggleActivityPhotoStatus(act, 'morning'))
                     }
-                    className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-semibold flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${
+                    className={`min-h-[38px] sm:min-h-[42px] px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${
                       amDone
                         ? 'bg-emerald-700 border-emerald-700 text-white'
                         : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
@@ -413,13 +403,13 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                   >
                     <span className="flex items-center gap-1.5 whitespace-nowrap shrink-0">
                       {amDone ? (
-                        <CheckSquare className="w-4 h-4 shrink-0" />
+                        <CheckSquare className="w-3.5 h-3.5 shrink-0" />
                       ) : (
-                        <Square className="w-4 h-4 text-slate-400 shrink-0" />
+                        <Square className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       )}
                       <span>AM Photo</span>
                     </span>
-                    <span className="font-mono text-[11px] font-bold whitespace-nowrap shrink-0">
+                    <span className="font-mono text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0">
                       {amDone ? 'Taken' : 'Pending'}
                     </span>
                   </button>
@@ -432,7 +422,7 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                     onClick={() =>
                       onUpdateActivity(toggleActivityPhotoStatus(act, 'afternoon'))
                     }
-                    className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-semibold flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${
+                    className={`min-h-[38px] sm:min-h-[42px] px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${
                       pmDone
                         ? 'bg-emerald-700 border-emerald-700 text-white'
                         : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
@@ -440,26 +430,26 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                   >
                     <span className="flex items-center gap-1.5 whitespace-nowrap shrink-0">
                       {pmDone ? (
-                        <CheckSquare className="w-4 h-4 shrink-0" />
+                        <CheckSquare className="w-3.5 h-3.5 shrink-0" />
                       ) : (
-                        <Square className="w-4 h-4 text-slate-400 shrink-0" />
+                        <Square className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       )}
                       <span>PM Photo</span>
                     </span>
-                    <span className="font-mono text-[11px] font-bold whitespace-nowrap shrink-0">
+                    <span className="font-mono text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0">
                       {pmDone ? 'Taken' : 'Pending'}
                     </span>
                   </button>
                 </div>
 
                 {/* Assigned Workers List */}
-                <div className="mt-3.5 pt-3 border-t border-slate-100 space-y-2">
+                <div className="mt-2.5 sm:mt-3 pt-2.5 border-t border-slate-100 space-y-1.5">
                   {assignedWorkers.length === 0 ? (
-                    <p className="text-xs text-slate-400 italic py-2">
+                    <p className="text-[11px] sm:text-xs text-slate-400 italic py-1.5">
                       No present workers assigned to Activity {act.code}.
                     </p>
                   ) : act.hasSubGroups ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {[1, 2].map((grp) => {
                         const grpWorkers = assignedWorkers.filter(
                           (w) => (w.subGroup || 1) === grp
@@ -467,34 +457,48 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                         return (
                           <div
                             key={grp}
-                            className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5"
+                            className="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 space-y-1"
                           >
-                            <p className="text-xs font-bold text-slate-700">
+                            <p className="text-[11px] sm:text-xs font-bold text-slate-700">
                               Group {grp} ({grpWorkers.length} Pax)
                             </p>
                             {grpWorkers.map((w, idx) => (
                               <div
                                 key={w.id}
-                                className="flex items-center justify-between gap-2 text-xs text-slate-800 py-1 border-b border-slate-200/50 last:border-b-0"
+                                className="flex items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-800 py-1 border-b border-slate-200/50 last:border-b-0"
                               >
-                                <span className="font-mono font-medium truncate">
+                                <span className="font-mono font-medium truncate min-w-0">
                                   {idx + 1}. {w.name}
                                   {w.roleLabel ? ` - ${w.roleLabel}` : ''}
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    onUpdateWorker({
-                                      ...w,
-                                      subGroup: grp === 1 ? 2 : 1,
-                                    })
-                                  }
-                                  title="Switch Group"
-                                  className="min-h-[36px] px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1 shrink-0 cursor-pointer"
-                                >
-                                  <ArrowRightLeft className="w-3 h-3" />
-                                  <span>Grp {grp === 1 ? 2 : 1}</span>
-                                </button>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onUpdateWorker({
+                                        ...w,
+                                        subGroup: grp === 1 ? 2 : 1,
+                                      })
+                                    }
+                                    title="Switch Group"
+                                    className="min-h-[30px] px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] sm:text-[11px] font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1 shrink-0 cursor-pointer"
+                                  >
+                                    <ArrowRightLeft className="w-3 h-3" />
+                                    <span>Grp {grp === 1 ? 2 : 1}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    data-testid={`unassign-worker-${act.code}-${w.id}`}
+                                    onClick={() =>
+                                      onUpdateWorker(unassignWorkerFromActivity(w))
+                                    }
+                                    aria-label={`Remove ${w.name} from Activity ${act.code}`}
+                                    title="Unassign worker from activity"
+                                    className="w-7 h-7 sm:w-[30px] sm:h-[30px] rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-red-600 hover:border-red-200 hover:bg-red-50 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                                  >
+                                    <UserMinus className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -506,15 +510,29 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                       {assignedWorkers.map((w, idx) => (
                         <div
                           key={w.id}
-                          className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-800"
+                          className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs text-slate-800"
                         >
-                          <span className="font-mono font-medium">
+                          <span className="font-mono font-medium truncate min-w-0">
                             {idx + 1}. {w.name}
                             {w.roleLabel ? ` - ${w.roleLabel}` : ''}
                           </span>
-                          <span className="text-xs text-slate-500">
-                            {w.position}
-                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-[10px] sm:text-xs text-slate-500 whitespace-nowrap">
+                              {w.position}
+                            </span>
+                            <button
+                              type="button"
+                              data-testid={`unassign-worker-${act.code}-${w.id}`}
+                              onClick={() =>
+                                onUpdateWorker(unassignWorkerFromActivity(w))
+                              }
+                              aria-label={`Remove ${w.name} from Activity ${act.code}`}
+                              title="Unassign worker from activity"
+                              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-red-600 hover:border-red-200 hover:bg-red-50 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                            >
+                              <UserMinus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -522,18 +540,18 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-xs text-slate-500 flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Crew count: {assignedWorkers.length}</span>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                <span className="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>Crew: {assignedWorkers.length}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setAssignModalActivityCode(act.code)}
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  <span>Assign / Move Workers</span>
+                  <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                  <span>Assign / Move</span>
                 </button>
               </div>
             </div>
@@ -556,7 +574,7 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                   Assign Crew to Activity {assignModalActivityCode}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Tap any worker to assign them to Activity {assignModalActivityCode}
+                  Tap any worker to assign or unassign from Activity {assignModalActivityCode}
                 </p>
               </div>
               <button
@@ -576,12 +594,17 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                   <button
                     key={w.id}
                     type="button"
+                    data-testid={`assign-modal-worker-${w.id}`}
                     onClick={() =>
-                      onUpdateWorker({
-                        ...w,
-                        activityCode: assignModalActivityCode,
-                        status: 'present',
-                      })
+                      onUpdateWorker(
+                        isAssignedHere
+                          ? unassignWorkerFromActivity(w)
+                          : {
+                              ...w,
+                              activityCode: assignModalActivityCode,
+                              status: 'present',
+                            }
+                      )
                     }
                     className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                       isAssignedHere
@@ -589,25 +612,30 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                         : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
                     }`}
                   >
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900 truncate">
                         {w.name}{' '}
                         <span className="text-xs font-normal text-slate-500">
                           ({w.position})
                         </span>
                       </p>
                       <p className="text-xs text-slate-500">
-                        Currently in Activity {w.activityCode} · Status: {w.status}
+                        {w.activityCode
+                          ? `Currently in Activity ${w.activityCode}`
+                          : 'Currently Unassigned'}{' '}
+                        · Status: {w.status}
                       </p>
                     </div>
                     <span
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
                         isAssignedHere
                           ? 'bg-amber-600 text-white'
                           : 'bg-slate-100 text-slate-700'
                       }`}
                     >
-                      {isAssignedHere ? 'Assigned' : `Move to ${assignModalActivityCode}`}
+                      {isAssignedHere
+                        ? 'Assigned · Unassign'
+                        : `Move to ${assignModalActivityCode}`}
                     </span>
                   </button>
                 );
@@ -657,14 +685,14 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
                   htmlFor="act-letter-code"
                   className="block text-xs font-semibold text-slate-700 mb-1"
                 >
-                  Activity Letter Code
+                  Activity Letter Code (Auto-Assigned)
                 </label>
                 <input
                   id="act-letter-code"
                   type="text"
                   value={newActCode}
-                  onChange={(e) => setNewActCode(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono font-bold text-slate-900"
+                  readOnly
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-bold text-slate-700"
                 />
               </div>
 

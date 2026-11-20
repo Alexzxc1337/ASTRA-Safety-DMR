@@ -23,25 +23,63 @@ import {
   resetWorkersDailyAttendance,
   checkAndApplyDailyManilaReset,
   computeAttendanceBreakdown,
+  parseProfileTagList,
+  type Worker,
+  hydrateWorkerProfiles,
+  createWorkerProfile,
+  updateWorkerProfile,
+  deleteWorkerProfile,
+  resolvePersistedWorkers,
+  getSequentialActivityCode,
+  deleteActivityAndResequence,
+  reorderActivitiesAndResequence,
+  addActivityAndResequence,
+  unassignWorkerFromActivity,
 } from './dmrLogic';
+import {
+  SITE_WEATHER_LOCATIONS,
+  mapWmoCodeToSiteWeather,
+  formatLiveWeatherDmrString,
+  fuseWeatherProviderReadings,
+  mapMetNoSymbolToWmoCode,
+  mapWttrCodeToWmoCode,
+} from './weatherService';
+import {
+  generateSafetyChecklistFromActivities,
+  resolvePersistedSafetyTargets,
+} from './activitySafetyMapping';
 
-test('initial worker roster matches exact 17 Pax distribution from user request', () => {
+test('initial worker roster matches exact 21 Pax NAME and DESIGNATION list from user request', () => {
   const counts = computePositionCounts(INITIAL_WORKERS);
   const total = computeTotalPresent(INITIAL_WORKERS);
 
-  assert.equal(total, 17);
-  assert.equal(counts['Project In charge'], 1);
-  assert.equal(counts['Safety Officer II'], 1);
-  assert.equal(counts['Supervisor'], 1);
+  assert.equal(total, 21);
+  assert.equal(counts['Project In charge'], 0);
+  assert.equal(counts['Safety Officer II'], 2);
+  assert.equal(counts['Supervisor'], 0);
   assert.equal(counts['Warehouseman'], 1);
-  assert.equal(counts['Foreman'], 2);
-  assert.equal(counts['Leadman/Installer'], 1);
-  assert.equal(counts['Installer'], 2);
-  assert.equal(counts['Welder'], 1);
-  assert.equal(counts['Labor'], 6);
+  assert.equal(counts['Foreman'], 1);
+  assert.equal(counts['Leadman/Installer'], 0);
+  assert.equal(counts['Installer'], 3);
+  assert.equal(counts['Welder'], 2);
+  assert.equal(counts['Labor'], 8);
   assert.equal(counts['Skilled/Installer'], 0);
-  assert.equal(counts['Sealant Applicator'], 1);
+  assert.equal(counts['Sealant Applicator'], 4);
   assert.equal(counts['Skilled/Mason'], 0);
+  assert.equal('Fitter' in counts, false);
+
+  // Verify specific worker names & designations
+  assert.equal(INITIAL_WORKERS[0].name, 'BOHOL BAZIL KEY');
+  assert.equal(INITIAL_WORKERS[0].roleLabel, 'WAREHOUSEMAN');
+  assert.equal(INITIAL_WORKERS[1].name, 'LINGON, RENIEL');
+  assert.equal(INITIAL_WORKERS[1].roleLabel, 'FOREMAN FAÇADE');
+  assert.equal(INITIAL_WORKERS[6].name, 'ricky,tolentino');
+  assert.equal(INITIAL_WORKERS[6].position, 'Welder');
+  assert.equal(INITIAL_WORKERS[6].roleLabel, 'WELDER');
+  assert.equal(INITIAL_WORKERS[7].name, 'albert,baring');
+  assert.equal(INITIAL_WORKERS[7].roleLabel, 'WELDER');
+  assert.equal(INITIAL_WORKERS[20].name, 'ELMAR  ,ALTARIBA');
+  assert.equal(INITIAL_WORKERS[20].roleLabel, 'sealant applicator');
 });
 
 test('toggling a worker attendance updates position counts and total manpower accurately', () => {
@@ -52,8 +90,8 @@ test('toggling a worker attendance updates position counts and total manpower ac
   const counts = computePositionCounts(updatedWorkers);
   const total = computeTotalPresent(updatedWorkers);
 
-  assert.equal(total, 16);
-  assert.equal(counts['Labor'], 5);
+  assert.equal(total, 20);
+  assert.equal(counts['Labor'], 7);
 });
 
 test('generated DMR report text contains required headers, position counts, activities, and footer without AM/PM shift annotations', () => {
@@ -67,14 +105,16 @@ test('generated DMR report text contains required headers, position counts, acti
   assert.ok(text.includes('*Project:\t _VERTEX   CENTRAL*'));
   assert.ok(text.includes('*Date:\tOct.31,2026*'));
   assert.ok(text.includes('*Weather:*SUNNY DAY*'));
-  assert.ok(text.includes('*ACDC- ADMIN = 17 Pax*'));
+  assert.ok(text.includes('*ACDC- ADMIN = 21 Pax*'));
   assert.ok(text.includes('A) Acp cladding installation @ front elevation T&b'));
   assert.ok(text.includes('B) Acp cover installation for interior flashing 33rd & 34th flr - 2 groups'));
-  assert.ok(text.includes('1.Baring-Foreman'));
-  assert.ok(text.includes('2.Ricky - welder'));
-  assert.ok(text.includes('1. Dino - labor'));
-  assert.ok(text.includes('2. Marwin - installer'));
-  assert.ok(text.includes('Total Manpower ACDC = 17 PAX'));
+  assert.ok(text.includes('1. ricky,tolentino - WELDER'));
+  assert.ok(text.includes('2. albert,baring - WELDER'));
+  assert.ok(text.includes('*Welder*:2'));
+  assert.ok(!text.includes('*Fitter*:'));
+  assert.ok(text.includes('1. Marwin,cagigas - installer/facade'));
+  assert.ok(text.includes('2. DINO,PITOGO - LABOR/façade'));
+  assert.ok(text.includes('Total Manpower ACDC = 21 PAX'));
   assert.ok(!text.includes('Morning  & Afternoon ACTIVITIES'));
   assert.ok(!text.includes('Morning (AM) ='));
   assert.ok(!text.includes('(Morning:'));
@@ -260,20 +300,20 @@ test('computeDailyTargetsProgress calculates daily safety targets and site activ
 
 test('computeAttendanceBreakdown calculates total, present, absent, on-leave and percentage progress correctly', () => {
   const stats = computeAttendanceBreakdown(INITIAL_WORKERS, 'full_day');
-  assert.equal(stats.totalWorkers, 19);
-  assert.equal(stats.presentCount, 17);
-  assert.equal(stats.absentCount, 1);
-  assert.equal(stats.onLeaveCount, 1);
-  assert.equal(stats.presentPct, 89);
-  assert.equal(stats.absentPct, 5);
-  assert.equal(stats.onLeavePct, 5);
+  assert.equal(stats.totalWorkers, 21);
+  assert.equal(stats.presentCount, 21);
+  assert.equal(stats.absentCount, 0);
+  assert.equal(stats.onLeaveCount, 0);
+  assert.equal(stats.presentPct, 100);
+  assert.equal(stats.absentPct, 0);
+  assert.equal(stats.onLeavePct, 0);
 
   // When reset to all absent
   const allAbsent = resetWorkersDailyAttendance(INITIAL_WORKERS);
   const absentStats = computeAttendanceBreakdown(allAbsent, 'full_day');
-  assert.equal(absentStats.totalWorkers, 19);
+  assert.equal(absentStats.totalWorkers, 21);
   assert.equal(absentStats.presentCount, 0);
-  assert.equal(absentStats.absentCount, 19);
+  assert.equal(absentStats.absentCount, 21);
   assert.equal(absentStats.onLeaveCount, 0);
   assert.equal(absentStats.presentPct, 0);
   assert.equal(absentStats.absentPct, 100);
@@ -287,11 +327,400 @@ test('computeAttendanceBreakdown calculates total, present, absent, on-leave and
     afternoonStatus: 'present' as const,
   }));
   const presentStats = computeAttendanceBreakdown(allPresent, 'full_day');
-  assert.equal(presentStats.totalWorkers, 19);
-  assert.equal(presentStats.presentCount, 19);
+  assert.equal(presentStats.totalWorkers, 21);
+  assert.equal(presentStats.presentCount, 21);
   assert.equal(presentStats.absentCount, 0);
   assert.equal(presentStats.onLeaveCount, 0);
   assert.equal(presentStats.presentPct, 100);
   assert.equal(presentStats.absentPct, 0);
   assert.equal(presentStats.onLeavePct, 0);
 });
+
+test('mapWmoCodeToSiteWeather and formatLiveWeatherDmrString map WMO codes and temperature accurately', () => {
+  const sunny = mapWmoCodeToSiteWeather(0, 32.4);
+  assert.equal(sunny.conditionLabel, 'SUNNY DAY');
+  assert.equal(sunny.conditionShort, 'Sunny');
+  assert.equal(sunny.formattedWithTemp, 'SUNNY DAY (32°C)');
+
+  const partlyCloudy = mapWmoCodeToSiteWeather(2, 29.8);
+  assert.equal(partlyCloudy.conditionLabel, 'PARTLY CLOUDY');
+  assert.equal(partlyCloudy.conditionShort, 'Partly Cloudy');
+  assert.equal(partlyCloudy.formattedWithTemp, 'PARTLY CLOUDY (30°C)');
+
+  const lightRain = mapWmoCodeToSiteWeather(61, 26.1);
+  assert.equal(lightRain.conditionLabel, 'LIGHT RAIN');
+  assert.equal(lightRain.conditionShort, 'Light Rain');
+  assert.equal(lightRain.formattedWithTemp, 'LIGHT RAIN (26°C)');
+
+  const heavyRain = mapWmoCodeToSiteWeather(95, 25);
+  assert.equal(heavyRain.conditionLabel, 'HEAVY RAIN');
+  assert.equal(heavyRain.conditionShort, 'Heavy Rain');
+
+  assert.equal(
+    formatLiveWeatherDmrString({ conditionLabel: 'SUNNY DAY', temperatureC: 31 }, true),
+    'SUNNY DAY (31°C)'
+  );
+  assert.equal(
+    formatLiveWeatherDmrString({ conditionLabel: 'SUNNY DAY', temperatureC: 31 }, false),
+    'SUNNY DAY'
+  );
+});
+
+test('worker profiles support creating, editing, deleting, and hydrating Name, Position, and skills (normalizing legacy Fitter to Welder)', () => {
+  const tags = parseProfileTagList('ACP Cladding, Gondola Operation, acp cladding ,  ');
+  assert.deepEqual(tags, ['ACP Cladding', 'Gondola Operation']);
+
+  const newWorker = createWorkerProfile(
+    {
+      name: '  Jerome Santos  ',
+      position: 'Installer',
+      roleLabel: 'installer',
+      activityCode: 'B',
+      subGroup: 1,
+      skills: 'ACP Cladding Installation, Gondola Operation',
+    },
+    'w-jerome'
+  );
+
+  assert.equal(newWorker.id, 'w-jerome');
+  assert.equal(newWorker.name, 'Jerome Santos');
+  assert.equal(newWorker.position, 'Installer');
+  assert.deepEqual(newWorker.skills, [
+    'ACP Cladding Installation',
+    'Gondola Operation',
+  ]);
+
+  const rosterWithNew = [...INITIAL_WORKERS, newWorker];
+  assert.equal(rosterWithNew.length, 22);
+
+  const updatedRoster = updateWorkerProfile(rosterWithNew, {
+    ...newWorker,
+    position: 'Leadman/Installer',
+    skills: ['ACP Cladding Installation', 'Gondola Operation', 'Crew Supervision & Layout'],
+  });
+  const foundUpdated = updatedRoster.find((w) => w.id === 'w-jerome');
+  assert.equal(foundUpdated?.position, 'Leadman/Installer');
+  assert.equal(foundUpdated?.skills?.length, 3);
+
+  const afterDelete = deleteWorkerProfile(updatedRoster, 'w-jerome');
+  assert.equal(afterDelete.length, 21);
+  assert.equal(afterDelete.some((w) => w.id === 'w-jerome'), false);
+
+  // Hydrating legacy workers without skills populates defaults from INITIAL_WORKERS and normalizes Fitter -> Welder
+  const legacyWorkers: Worker[] = INITIAL_WORKERS.map((w) =>
+    w.id === 'w-ricky'
+      ? ({ ...w, position: 'Fitter' as unknown as Worker['position'], roleLabel: 'FITTER', skills: undefined })
+      : { ...w, skills: undefined }
+  );
+  const hydrated = hydrateWorkerProfiles(legacyWorkers);
+  const alex = hydrated.find((w) => w.id === 'w-alex');
+  const ricky = hydrated.find((w) => w.id === 'w-ricky');
+  assert.ok((alex?.skills?.length || 0) > 0);
+  assert.equal(ricky?.position, 'Welder');
+  assert.equal(ricky?.roleLabel, 'WELDER');
+});
+
+test('removed Daily Safety Targets are permanently excluded across days and activity syncs, and updated worker details persist', () => {
+  // 1. Initial boot generates targets from INITIAL_ACTIVITIES + INITIAL_SAFETY_ITEMS
+  const initialTargets = resolvePersistedSafetyTargets({
+    savedItems: null,
+    deletedIds: [],
+    activities: INITIAL_ACTIVITIES,
+    workers: INITIAL_WORKERS,
+    fallbackInitialItems: INITIAL_SAFETY_ITEMS,
+  });
+
+  assert.ok(initialTargets.some((t) => t.id === 'act-safe-a-auto-heights'));
+  assert.ok(initialTargets.some((t) => t.id === 'sc-1'));
+
+  // 2. User removes 'act-safe-a-auto-heights' and 'sc-1'
+  const deletedIds = ['act-safe-a-auto-heights', 'sc-1'];
+  const remainingSaved = initialTargets.filter(
+    (t) => !deletedIds.includes(t.id)
+  );
+
+  // 3. On next day / reload, resolvePersistedSafetyTargets returns exact saved list without re-adding deleted items
+  const nextDayTargets = resolvePersistedSafetyTargets({
+    savedItems: remainingSaved,
+    deletedIds,
+    activities: INITIAL_ACTIVITIES,
+    workers: INITIAL_WORKERS,
+    fallbackInitialItems: INITIAL_SAFETY_ITEMS,
+  });
+
+  assert.equal(
+    nextDayTargets.some((t) => t.id === 'act-safe-a-auto-heights'),
+    false
+  );
+  assert.equal(nextDayTargets.some((t) => t.id === 'sc-1'), false);
+  assert.equal(nextDayTargets.length, remainingSaved.length);
+
+  // 4. Even when syncing with activities, deletedIds prevents 'act-safe-a-auto-heights' and 'sc-1' from coming back
+  const syncedTargets = generateSafetyChecklistFromActivities(
+    INITIAL_ACTIVITIES,
+    INITIAL_WORKERS,
+    nextDayTargets,
+    deletedIds
+  );
+  assert.equal(
+    syncedTargets.some((t) => t.id === 'act-safe-a-auto-heights'),
+    false
+  );
+  assert.equal(syncedTargets.some((t) => t.id === 'sc-1'), false);
+
+  // 5. Updating, adding, and deleting worker details persists across hydration/reloads/days via resolvePersistedWorkers
+  const editedWorkers = updateWorkerProfile(INITIAL_WORKERS, {
+    ...INITIAL_WORKERS[0],
+    name: 'BOHOL BAZIL KEY UPDATED',
+    position: 'Supervisor',
+    roleLabel: 'SUPERVISOR FAÇADE',
+    status: 'absent',
+    skills: ['Custom Façade Supervision'],
+  });
+  const afterRemoveSecond = deleteWorkerProfile(editedWorkers, INITIAL_WORKERS[1].id);
+  const addedWorker = createWorkerProfile(
+    {
+      name: 'CARLO, BACALSO',
+      position: 'Installer',
+      roleLabel: 'installer/facade',
+      activityCode: 'A',
+      subGroup: 1,
+    },
+    'w-carlo-custom'
+  );
+  const savedCustomRoster = [...afterRemoveSecond, addedWorker];
+
+  const resolvedNextDay = resolvePersistedWorkers(savedCustomRoster, INITIAL_WORKERS);
+  assert.equal(resolvedNextDay.length, 21); // 21 - 1 removed + 1 added = 21
+  assert.equal(resolvedNextDay[0].name, 'BOHOL BAZIL KEY UPDATED');
+  assert.equal(resolvedNextDay[0].roleLabel, 'SUPERVISOR FAÇADE');
+  assert.equal(resolvedNextDay[0].status, 'absent');
+  assert.equal(resolvedNextDay.some((w) => w.id === INITIAL_WORKERS[1].id), false);
+  assert.equal(resolvedNextDay.some((w) => w.id === 'w-carlo-custom' && w.name === 'CARLO, BACALSO'), true);
+});
+
+test('deleting an activity automatically re-letters remaining activities and moves workers without collision', () => {
+  assert.equal(getSequentialActivityCode(0), 'A');
+  assert.equal(getSequentialActivityCode(8), 'I');
+  assert.equal(getSequentialActivityCode(25), 'Z');
+  assert.equal(getSequentialActivityCode(26), 'AA');
+
+  const safetyWithCodes = INITIAL_SAFETY_ITEMS.map((item, idx) =>
+    idx === 0 ? { ...item, activityCode: 'D' } : idx === 1 ? { ...item, activityCode: 'C' } : item
+  );
+
+  // Original C workers & original D workers
+  const origCWorkerIds = INITIAL_WORKERS.filter((w) => w.activityCode === 'C').map((w) => w.id);
+  const origDWorkerIds = INITIAL_WORKERS.filter((w) => w.activityCode === 'D').map((w) => w.id);
+  assert.ok(origCWorkerIds.length > 0);
+  assert.ok(origDWorkerIds.length > 0);
+
+  const deleted = deleteActivityAndResequence({
+    activities: INITIAL_ACTIVITIES,
+    workers: INITIAL_WORKERS,
+    safetyItems: safetyWithCodes,
+    codeToDelete: 'C',
+  });
+
+  // Remaining activities should be sequentially A..H (8 items), with old D now labeled C
+  assert.deepEqual(
+    deleted.activities.map((a) => a.code),
+    ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+  );
+  assert.equal(deleted.activities[2].title, INITIAL_ACTIVITIES[3].title); // Old D title is now at C
+
+  // Old D workers moved to C, old C workers moved safely to fallback A (no collision with old D!)
+  for (const id of origDWorkerIds) {
+    assert.equal(deleted.workers.find((w) => w.id === id)?.activityCode, 'C');
+  }
+  for (const id of origCWorkerIds) {
+    assert.equal(deleted.workers.find((w) => w.id === id)?.activityCode, 'A');
+  }
+
+  // Safety item on D remapped to C, deleted C safety item cleared
+  assert.equal(deleted.safetyItems[0].activityCode, 'C');
+  assert.equal(deleted.safetyItems[1].activityCode, undefined);
+});
+
+test('reordering and adding activities automatically re-letters codes and keeps workers attached to moved activities', () => {
+  const origAWorkerIds = INITIAL_WORKERS.filter((w) => w.activityCode === 'A').map((w) => w.id);
+  const origBWorkerIds = INITIAL_WORKERS.filter((w) => w.activityCode === 'B').map((w) => w.id);
+
+  // Drag Activity A (index 0) down to index 2 (C)
+  const reordered = reorderActivitiesAndResequence({
+    activities: INITIAL_ACTIVITIES,
+    workers: INITIAL_WORKERS,
+    safetyItems: INITIAL_SAFETY_ITEMS,
+    fromIndex: 0,
+    toIndex: 2,
+  });
+
+  assert.deepEqual(
+    reordered.activities.map((a) => a.code),
+    ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']
+  );
+  // Original A title is now at index 2 (code C), original B title is now at index 0 (code A)
+  assert.equal(reordered.activities[2].title, INITIAL_ACTIVITIES[0].title);
+  assert.equal(reordered.activities[0].title, INITIAL_ACTIVITIES[1].title);
+
+  // Workers follow their activity to its new letter code
+  for (const id of origAWorkerIds) {
+    assert.equal(reordered.workers.find((w) => w.id === id)?.activityCode, 'C');
+  }
+  for (const id of origBWorkerIds) {
+    assert.equal(reordered.workers.find((w) => w.id === id)?.activityCode, 'A');
+  }
+
+  // Adding a new activity assigns sequential code 'J'
+  const added = addActivityAndResequence(INITIAL_ACTIVITIES, {
+    punctuation: ')',
+    title: 'Sealant touch-up @ rooftop',
+    hasSubGroups: false,
+  });
+  assert.equal(added.length, 10);
+  assert.equal(added[9].code, 'J');
+});
+
+test('unassigning a worker removes their activity task cleanly while preserving manpower counts and persisting across activity changes', () => {
+  const worker = INITIAL_WORKERS.find((w) => w.id === 'w-ricky')!;
+  assert.equal(worker.activityCode, 'B');
+
+  const unassigned = unassignWorkerFromActivity(worker);
+  assert.equal(unassigned.activityCode, '');
+  assert.equal(unassigned.status, 'present');
+  assert.equal(unassigned.name, worker.name);
+
+  // Creating a worker explicitly with no task preserves empty string ''
+  const newNoTask = createWorkerProfile(
+    {
+      name: 'Unassigned Crew',
+      position: 'Labor',
+      activityCode: '',
+    },
+    'w-no-task'
+  );
+  assert.equal(newNoTask.activityCode, '');
+
+  const workersWithUnassigned = INITIAL_WORKERS.map((w) =>
+    w.id === 'w-ricky' ? unassigned : w
+  );
+
+  // Total present manpower & position counts remain accurate
+  assert.equal(computeTotalPresent(workersWithUnassigned), 21);
+  assert.equal(computePositionCounts(workersWithUnassigned)['Welder'], 2);
+
+  // DMR report omits unassigned worker from activity lists while keeping total manpower 21
+  const dmrText = generateDmrReportText(
+    INITIAL_DMR_METADATA,
+    workersWithUnassigned,
+    INITIAL_ACTIVITIES
+  );
+  assert.ok(!dmrText.includes('ricky,tolentino - WELDER'));
+  assert.ok(dmrText.includes('Total Manpower ACDC = 21 PAX'));
+
+  // Deleting or reordering activities keeps unassigned workers unassigned ('')
+  const afterDelete = deleteActivityAndResequence({
+    activities: INITIAL_ACTIVITIES,
+    workers: workersWithUnassigned,
+    codeToDelete: 'C',
+  });
+  assert.equal(
+    afterDelete.workers.find((w) => w.id === 'w-ricky')?.activityCode,
+    ''
+  );
+
+  const afterReorder = reorderActivitiesAndResequence({
+    activities: INITIAL_ACTIVITIES,
+    workers: INITIAL_WORKERS.map((w) =>
+      w.id === 'w-ricky' ? unassigned : w
+    ),
+    fromIndex: 0,
+    toIndex: 2,
+  });
+  assert.equal(
+    afterReorder.workers.find((w) => w.id === 'w-ricky')?.activityCode,
+    ''
+  );
+});
+
+test('multi-source weather fusion combines Open-Meteo, MET Norway, and station obs accurately', () => {
+  assert.equal(SITE_WEATHER_LOCATIONS[0].id, 'cebu-vertex');
+  assert.equal(SITE_WEATHER_LOCATIONS[0].latitude, 10.3186);
+  assert.equal(SITE_WEATHER_LOCATIONS[0].longitude, 123.9022);
+
+  assert.equal(mapMetNoSymbolToWmoCode('rain'), 61);
+  assert.equal(mapMetNoSymbolToWmoCode('heavyrainandthunder'), 95);
+  assert.equal(mapMetNoSymbolToWmoCode('partlycloudy_day'), 2);
+  assert.equal(mapWttrCodeToWmoCode('116'), 2);
+  assert.equal(mapWttrCodeToWmoCode('302'), 65);
+
+  // Night clear sky should report Clear / CLEAR SKY rather than Sunny Day
+  const nightClear = mapWmoCodeToSiteWeather(0, 27.6, { isDay: false });
+  assert.equal(nightClear.conditionShort, 'Clear');
+  assert.equal(nightClear.conditionLabel, 'CLEAR SKY');
+  assert.equal(nightClear.formattedWithTemp, 'CLEAR SKY (28°C)');
+
+  // Measurable precipitation refines condition to Light Rain even if WMO lagged
+  const drizzleOverride = mapWmoCodeToSiteWeather(2, 26.2, {
+    isDay: true,
+    precipitationMm: 0.4,
+    cloudCoverPercent: 60,
+  });
+  assert.equal(drizzleOverride.conditionShort, 'Light Rain');
+  assert.equal(drizzleOverride.conditionLabel, 'LIGHT RAIN');
+
+  // Fuse 3 live sources for Cebu Vertex Central
+  const fused = fuseWeatherProviderReadings(
+    [
+      {
+        provider: 'Open-Meteo',
+        temperatureC: 27.8,
+        feelsLikeC: 31.6,
+        humidityPercent: 77,
+        windSpeedKmh: 13.1,
+        windGustsKmh: 28.1,
+        cloudCoverPercent: 0,
+        precipitationMm: 0,
+        rainChancePercent: 34,
+        tempHighC: 31,
+        tempLowC: 26.2,
+        wmoCode: 0,
+        isDay: true,
+      },
+      {
+        provider: 'MET Norway',
+        temperatureC: 28.0,
+        humidityPercent: 72,
+        windSpeedKmh: 22,
+        cloudCoverPercent: 20,
+        precipitationMm: 0,
+        wmoCode: 1,
+      },
+      {
+        provider: 'Station Obs',
+        temperatureC: 27,
+        feelsLikeC: 29,
+        humidityPercent: 76,
+        windSpeedKmh: 10,
+        cloudCoverPercent: 47,
+        precipitationMm: 0,
+        wmoCode: 2,
+        stationLabel: 'Subandaku, Cebu City',
+      },
+    ],
+    SITE_WEATHER_LOCATIONS[0]
+  );
+
+  assert.equal(fused.temperatureC, 28); // Median of [27, 27.8, 28.0] = 27.8 -> 28
+  assert.equal(fused.feelsLikeC, 30); // Median of [29, 31.6] = 30.3 -> 30
+  assert.equal(fused.humidityPercent, 76); // Median of [72, 76, 77]
+  assert.equal(fused.windGustsKmh, 28);
+  assert.equal(fused.rainChancePercent, 34);
+  assert.equal(fused.tempHighC, 31);
+  assert.equal(fused.tempLowC, 26);
+  assert.equal(fused.conditionShort, 'Partly Cloudy');
+  assert.equal(fused.conditionLabel, 'PARTLY CLOUDY');
+  assert.deepEqual(fused.providers, ['Open-Meteo', 'MET Norway', 'Station Obs']);
+  assert.equal(fused.source, 'live_api');
+});
+

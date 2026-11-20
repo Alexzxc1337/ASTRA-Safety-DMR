@@ -225,7 +225,7 @@ export function normalizeIncidentToAstraTemplate(
   const locationOfEvent =
     report.locationOfEvent !== undefined
       ? report.locationOfEvent
-      : report.exactLocation || 'Astra Centre';
+      : report.exactLocation || 'Vertex Central';
 
   const witnesses =
     Array.isArray(report.witnesses) && report.witnesses.length > 0
@@ -271,12 +271,12 @@ export function normalizeIncidentToAstraTemplate(
   const projectInCharge =
     report.projectInCharge !== undefined
       ? report.projectInCharge
-      : cleanPic || 'Francisco Quizon Jr.';
+      : cleanPic || 'Rjay Inocencio';
 
   const acknowledgedBy =
     report.acknowledgedBy !== undefined
       ? report.acknowledgedBy
-      : cleanSup || 'Vince Ryan Luague';
+      : cleanSup || 'Alfi Aquino';
 
   const humanResources =
     report.humanResources !== undefined ? report.humanResources : '';

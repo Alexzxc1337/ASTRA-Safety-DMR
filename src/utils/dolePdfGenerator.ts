@@ -389,7 +389,7 @@ export function buildAstraIncidentReportPdfDoc(report: DoleIncidentReport): jsPD
 export function exportDoleIncidentReportPdf(report: DoleIncidentReport): string {
   const doc = buildAstraIncidentReportPdfDoc(report);
   const t = normalizeIncidentToAstraTemplate(report);
-  const cleanPerson = (t.personsInvolved || report.controlNumber || 'Report')
+  const cleanPerson = (t.personsInvolved || 'Report')
     .trim()
     .replace(/[^a-zA-Z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '');
@@ -448,12 +448,11 @@ export function exportDoleIncidentRegisterPdf(
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
-  doc.text('IR CONTROL NO.', margin + 2, y + 5.5);
-  doc.text('DATE & TIME', margin + 38, y + 5.5);
-  doc.text('TYPE', margin + 78, y + 5.5);
-  doc.text('PERSON(S) INVOLVED', margin + 128, y + 5.5);
-  doc.text('EVENT DETAILS & LOCATION', margin + 172, y + 5.5);
-  doc.text('STATUS', margin + 240, y + 5.5);
+  doc.text('DATE & TIME', margin + 2, y + 5.5);
+  doc.text('TYPE', margin + 46, y + 5.5);
+  doc.text('PERSON(S) INVOLVED', margin + 96, y + 5.5);
+  doc.text('EVENT DETAILS & LOCATION', margin + 144, y + 5.5);
+  doc.text('STATUS', margin + 236, y + 5.5);
 
   y += 8;
 
@@ -465,26 +464,23 @@ export function exportDoleIncidentRegisterPdf(
     const t = normalizeIncidentToAstraTemplate(r);
     doc.setDrawColor(203, 213, 225);
     doc.rect(margin, y, 273, 12);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(15, 23, 42);
-    doc.text(r.controlNumber, margin + 2, y + 5);
-
-    doc.setFont('helvetica', 'normal');
-    doc.text(`${t.dateOfEvent} (${t.timeOfEvent})`, margin + 38, y + 5);
+    doc.text(`${t.dateOfEvent} (${t.timeOfEvent})`, margin + 2, y + 5);
     doc.text(
       (t.irTypes.join(', ') || DOLE_CLASSIFICATION_LABELS[r.classification]).slice(0, 28),
-      margin + 78,
+      margin + 46,
       y + 5
     );
-    doc.text(`${t.personsInvolved}`, margin + 128, y + 5);
+    doc.text(`${t.personsInvolved}`, margin + 96, y + 5);
 
-    const locLine = `${t.locationOfEvent} — ${t.eventTitle}`.slice(0, 44);
-    doc.text(locLine, margin + 172, y + 5);
+    const locLine = `${t.locationOfEvent} — ${t.eventTitle}`.slice(0, 50);
+    doc.text(locLine, margin + 144, y + 5);
 
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
-    doc.text(DOLE_STATUS_LABELS[r.status], margin + 240, y + 5);
+    doc.text(DOLE_STATUS_LABELS[r.status], margin + 236, y + 5);
     y += 12;
   }
 

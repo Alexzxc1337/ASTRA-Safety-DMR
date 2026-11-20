@@ -7,7 +7,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Users,
   Layers,
-  ShieldCheck,
   FileText,
   ClipboardCopy,
   Check,
@@ -30,15 +29,30 @@ import {
   INITIAL_SAFETY_ITEMS,
   INITIAL_OFFICER_NOTES,
   computeTotalPresent,
-  computeSafetyInspectionStats,
   setWorkerFullDayStatus,
   generateDmrReportText,
   getManilaDateKey,
   formatManilaDmrDate,
   formatManilaTime,
-  resetWorkersDailyAttendance,
   checkAndApplyDailyManilaReset,
+  hydrateWorkerProfiles,
+  createWorkerProfile,
+  updateWorkerProfile,
+  deleteWorkerProfile,
+  resolvePersistedWorkers,
+  deleteActivityAndResequence,
+  reorderActivitiesAndResequence,
+  addActivityAndResequence,
 } from './utils/dmrLogic';
+import {
+  SiteWeatherReading,
+  SiteLocationPreset,
+  SITE_WEATHER_LOCATIONS,
+  fetchLiveSiteWeather,
+  getCachedSiteWeather,
+  createFallbackWeatherReading,
+  formatLiveWeatherDmrString,
+} from './utils/weatherService';
 import {
   DoleIncidentReport,
   INITIAL_DOLE_INCIDENTS,
@@ -58,12 +72,11 @@ import {
   generateSeedHistoricalRecords,
 } from './utils/historicalDmrLogic';
 import {
-  generateSafetyChecklistFromActivities,
   deduplicateSafetyItems,
+  resolvePersistedSafetyTargets,
 } from './utils/activitySafetyMapping';
 import { AttendanceTab } from './components/AttendanceTab';
 import { ActivitiesTab } from './components/ActivitiesTab';
-import { SafetyInspectionTab } from './components/SafetyInspectionTab';
 import { HistoricalDmrCalendarTab } from './components/HistoricalDmrCalendarTab';
 import { OfficerNotesTab } from './components/OfficerNotesTab';
 import { DoleIncidentTab } from './components/DoleIncidentTab';
@@ -74,14 +87,13 @@ import { useOnlineStatus } from './hooks/usePWAInstall';
 type ActiveTab =
   | 'attendance'
   | 'activities'
-  | 'safety'
   | 'calendar'
   | 'incidents'
   | 'notes'
   | 'report';
 
 const STORAGE_KEYS = {
-  WORKERS: 'acdc_dmr_workers_v1',
+  WORKERS: 'acdc_dmr_workers_v2',
   ACTIVITIES: 'acdc_dmr_activities_v1',
   META: 'acdc_dmr_meta_v1',
   SAFETY: 'acdc_dmr_safety_v2',
@@ -95,6 +107,9 @@ const STORAGE_KEYS = {
   LAST_MANILA_DATE_KEY: 'acdc_dmr_manila_date_key_v1',
   PIN_DEVICE_SESSION: 'acdc_dmr_pin_device_session_v1',
   HISTORICAL_DMR: 'acdc_dmr_history_v1',
+  DELETED_SAFETY_IDS: 'acdc_dmr_deleted_safety_ids_v1',
+  USER_CUSTOMIZED: 'acdc_dmr_user_customized_v1',
+  LAST_SAVED_MS: 'acdc_dmr_last_saved_ms_v1',
 };
 
 export default function App() {
@@ -168,39 +183,42 @@ export default function App() {
     lastSyncedAt: null,
   });
 
+  const [isServerHydrated, setIsServerHydrated] = useState<boolean>(false);
+  const [lastSavedMs, setLastSavedMs] = useState<number>(() => {
+    try {
+      return Number(localStorage.getItem(STORAGE_KEYS.LAST_SAVED_MS) || 0);
+    } catch {
+      return 0;
+    }
+  });
+
+  const markUserCustomized = useCallback(() => {
+    const nowMs = Date.now();
+    setLastSavedMs(nowMs);
+    try {
+      localStorage.setItem(STORAGE_KEYS.USER_CUSTOMIZED, 'true');
+      localStorage.setItem(STORAGE_KEYS.LAST_SAVED_MS, String(nowMs));
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   const [workers, setWorkers] = useState<Worker[]>(() => {
     try {
-      const todayKey = getManilaDateKey();
-      const lastDateKey = localStorage.getItem(STORAGE_KEYS.LAST_MANILA_DATE_KEY);
       const saved = localStorage.getItem(STORAGE_KEYS.WORKERS);
-      const baseWorkers: Worker[] = saved ? JSON.parse(saved) : INITIAL_WORKERS;
-      if (lastDateKey !== todayKey) {
-        return resetWorkersDailyAttendance(baseWorkers);
-      }
-      return baseWorkers;
+      return resolvePersistedWorkers(
+        saved ? JSON.parse(saved) : null,
+        INITIAL_WORKERS
+      );
     } catch {
-      return resetWorkersDailyAttendance(INITIAL_WORKERS);
+      return resolvePersistedWorkers(null, INITIAL_WORKERS);
     }
   });
 
   const [activities, setActivities] = useState<ActivitySection[]>(() => {
     try {
-      const todayKey = getManilaDateKey();
-      const lastDateKey = localStorage.getItem(STORAGE_KEYS.LAST_MANILA_DATE_KEY);
       const saved = localStorage.getItem(STORAGE_KEYS.ACTIVITIES);
-      const baseActivities: ActivitySection[] = saved
-        ? JSON.parse(saved)
-        : INITIAL_ACTIVITIES;
-      if (lastDateKey !== todayKey) {
-        return baseActivities.map((a) => ({
-          ...a,
-          morningPhotoTaken: false,
-          afternoonPhotoTaken: false,
-          morningPhotoTime: undefined,
-          afternoonPhotoTime: undefined,
-        }));
-      }
-      return baseActivities;
+      return saved ? JSON.parse(saved) : INITIAL_ACTIVITIES;
     } catch {
       return INITIAL_ACTIVITIES;
     }
@@ -208,63 +226,288 @@ export default function App() {
 
   const [metadata, setMetadata] = useState<DmrMetadata>(() => {
     const todayManilaDate = formatManilaDmrDate();
+    const initialReading =
+      getCachedSiteWeather() ||
+      createFallbackWeatherReading(SITE_WEATHER_LOCATIONS[0]);
+    const initialWeatherStr = formatLiveWeatherDmrString(initialReading, true);
     try {
-      const todayKey = getManilaDateKey();
-      const lastDateKey = localStorage.getItem(STORAGE_KEYS.LAST_MANILA_DATE_KEY);
       const saved = localStorage.getItem(STORAGE_KEYS.META);
-      const baseMeta: DmrMetadata = saved
-        ? JSON.parse(saved)
-        : { ...INITIAL_DMR_METADATA, dateFormatted: todayManilaDate };
-      if (lastDateKey !== todayKey) {
-        return { ...baseMeta, dateFormatted: todayManilaDate };
+      if (saved) {
+        return JSON.parse(saved);
       }
-      return baseMeta;
+      return {
+        ...INITIAL_DMR_METADATA,
+        dateFormatted: todayManilaDate,
+        weather: initialWeatherStr,
+        morningWeather: initialWeatherStr,
+        afternoonWeather: initialWeatherStr,
+      };
     } catch {
-      return { ...INITIAL_DMR_METADATA, dateFormatted: todayManilaDate };
+      return {
+        ...INITIAL_DMR_METADATA,
+        dateFormatted: todayManilaDate,
+        weather: initialWeatherStr,
+        morningWeather: initialWeatherStr,
+        afternoonWeather: initialWeatherStr,
+      };
     }
   });
 
-  // Record today's Asia/Manila date key and automatically reset attendance when a new Manila day starts
-  useEffect(() => {
-    const applyManilaDailyCheck = () => {
+  // Live Weather API State & Auto-Sync
+  const [customGpsLocation, setCustomGpsLocation] =
+    useState<SiteLocationPreset | null>(() => {
       try {
-        const lastKey = localStorage.getItem(STORAGE_KEYS.LAST_MANILA_DATE_KEY);
-        const currentKey = getManilaDateKey();
-        if (lastKey !== currentKey) {
-          localStorage.setItem(STORAGE_KEYS.LAST_MANILA_DATE_KEY, currentKey);
-          setWorkers((prev) => resetWorkersDailyAttendance(prev));
-          setActivities((prev) =>
-            prev.map((a) => ({
-              ...a,
-              morningPhotoTaken: false,
-              afternoonPhotoTaken: false,
-              morningPhotoTime: undefined,
-              afternoonPhotoTime: undefined,
-            }))
+        const raw = localStorage.getItem('acdc_dmr_weather_gps_v1');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as SiteLocationPreset;
+        if (
+          parsed &&
+          typeof parsed.latitude === 'number' &&
+          typeof parsed.longitude === 'number'
+        ) {
+          return parsed;
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    });
+
+  const [selectedWeatherLocationId, setSelectedWeatherLocationId] =
+    useState<string>(() => {
+      try {
+        const saved = localStorage.getItem('acdc_dmr_weather_loc_v1');
+        if (saved === 'gps-current' && localStorage.getItem('acdc_dmr_weather_gps_v1')) {
+          return 'gps-current';
+        }
+        if (saved && SITE_WEATHER_LOCATIONS.some((l) => l.id === saved)) {
+          return saved;
+        }
+        return SITE_WEATHER_LOCATIONS[0].id;
+      } catch {
+        return SITE_WEATHER_LOCATIONS[0].id;
+      }
+    });
+
+  const [includeTempInDmrWeather, setIncludeTempInDmrWeather] =
+    useState<boolean>(() => {
+      try {
+        const saved = localStorage.getItem('acdc_dmr_weather_inc_temp_v1');
+        return saved === null ? true : saved === 'true';
+      } catch {
+        return true;
+      }
+    });
+
+  const [liveWeather, setLiveWeather] = useState<SiteWeatherReading>(() => {
+    const savedLocId = (() => {
+      try {
+        return localStorage.getItem('acdc_dmr_weather_loc_v1') || SITE_WEATHER_LOCATIONS[0].id;
+      } catch {
+        return SITE_WEATHER_LOCATIONS[0].id;
+      }
+    })();
+    return (
+      getCachedSiteWeather(savedLocId) ||
+      createFallbackWeatherReading(SITE_WEATHER_LOCATIONS[0])
+    );
+  });
+  const [isFetchingWeather, setIsFetchingWeather] = useState<boolean>(false);
+
+  const syncLiveWeatherForLocation = useCallback(
+    async (
+      locationId: string,
+      includeTemp: boolean,
+      updateDmrMeta: boolean = false,
+      forceRefresh: boolean = false,
+      overridePreset?: SiteLocationPreset | null
+    ) => {
+      const preset =
+        overridePreset ||
+        (locationId === 'gps-current' && customGpsLocation
+          ? customGpsLocation
+          : SITE_WEATHER_LOCATIONS.find((l) => l.id === locationId)) ||
+        SITE_WEATHER_LOCATIONS[0];
+      setIsFetchingWeather(true);
+      try {
+        const reading = await fetchLiveSiteWeather({
+          locationId: preset.id,
+          latitude: preset.latitude,
+          longitude: preset.longitude,
+          locationName: preset.name,
+          forceRefresh,
+        });
+        setLiveWeather(reading);
+        if (updateDmrMeta) {
+          const formattedWeather = formatLiveWeatherDmrString(
+            reading,
+            includeTemp
           );
           setMetadata((prev) => ({
             ...prev,
-            dateFormatted: formatManilaDmrDate(),
+            weather: formattedWeather,
+            morningWeather: formattedWeather,
+            afternoonWeather: formattedWeather,
           }));
         }
-      } catch {
-        // Ignore storage error
+      } finally {
+        setIsFetchingWeather(false);
       }
-    };
+    },
+    [customGpsLocation]
+  );
 
-    applyManilaDailyCheck();
-    const intervalId = window.setInterval(applyManilaDailyCheck, 60000);
-    return () => window.clearInterval(intervalId);
-  }, []);
+  // Fetch live weather reading on startup and auto-refresh every 15 minutes
+  useEffect(() => {
+    const hasSavedMeta = Boolean(localStorage.getItem(STORAGE_KEYS.META));
+    syncLiveWeatherForLocation(
+      selectedWeatherLocationId,
+      includeTempInDmrWeather,
+      !hasSavedMeta,
+      false
+    );
+
+    const intervalId = setInterval(() => {
+      syncLiveWeatherForLocation(
+        selectedWeatherLocationId,
+        includeTempInDmrWeather,
+        false,
+        true
+      );
+    }, 15 * 60 * 1000);
+
+    return () => clearInterval(intervalId);
+  }, [
+    selectedWeatherLocationId,
+    includeTempInDmrWeather,
+    syncLiveWeatherForLocation,
+  ]);
+
+  const handleChangeWeatherLocation = useCallback(
+    (locationId: string) => {
+      setSelectedWeatherLocationId(locationId);
+      try {
+        localStorage.setItem('acdc_dmr_weather_loc_v1', locationId);
+      } catch {
+        // Ignore
+      }
+      const cachedLoc = getCachedSiteWeather(locationId);
+      if (cachedLoc) {
+        setLiveWeather(cachedLoc);
+      }
+      syncLiveWeatherForLocation(locationId, includeTempInDmrWeather, true, true);
+    },
+    [includeTempInDmrWeather, syncLiveWeatherForLocation]
+  );
+
+  const handleUseGpsWeatherLocation = useCallback(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    setIsFetchingWeather(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const gpsPreset: SiteLocationPreset = {
+          id: 'gps-current',
+          name: `GPS Site (${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)})`,
+          latitude: Number(pos.coords.latitude.toFixed(4)),
+          longitude: Number(pos.coords.longitude.toFixed(4)),
+        };
+        setCustomGpsLocation(gpsPreset);
+        setSelectedWeatherLocationId(gpsPreset.id);
+        try {
+          localStorage.setItem('acdc_dmr_weather_gps_v1', JSON.stringify(gpsPreset));
+          localStorage.setItem('acdc_dmr_weather_loc_v1', gpsPreset.id);
+        } catch {
+          // Ignore
+        }
+        syncLiveWeatherForLocation(
+          gpsPreset.id,
+          includeTempInDmrWeather,
+          true,
+          true,
+          gpsPreset
+        );
+      },
+      () => {
+        setIsFetchingWeather(false);
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
+  }, [includeTempInDmrWeather, syncLiveWeatherForLocation]);
+
+  const handleToggleIncludeTempInDmr = useCallback(
+    (includeTemp: boolean) => {
+      setIncludeTempInDmrWeather(includeTemp);
+      try {
+        localStorage.setItem(
+          'acdc_dmr_weather_inc_temp_v1',
+          String(includeTemp)
+        );
+      } catch {
+        // Ignore
+      }
+      const nextWeatherStr = formatLiveWeatherDmrString(
+        liveWeather,
+        includeTemp
+      );
+      markUserCustomized();
+      setMetadata((prev) => ({
+        ...prev,
+        weather: nextWeatherStr,
+        morningWeather: nextWeatherStr,
+        afternoonWeather: nextWeatherStr,
+      }));
+    },
+    [liveWeather, markUserCustomized]
+  );
+
+  const handleRefreshLiveWeather = useCallback(() => {
+    markUserCustomized();
+    syncLiveWeatherForLocation(
+      selectedWeatherLocationId,
+      includeTempInDmrWeather,
+      true,
+      true
+    );
+  }, [
+    selectedWeatherLocationId,
+    includeTempInDmrWeather,
+    syncLiveWeatherForLocation,
+    markUserCustomized,
+  ]);
+
+  const [deletedSafetyIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.DELETED_SAFETY_IDS);
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [safetyItems, setSafetyItems] = useState<SafetyChecklistItem[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.SAFETY);
-      const baseItems: SafetyChecklistItem[] = saved ? JSON.parse(saved) : INITIAL_SAFETY_ITEMS;
-      const cleanBase = deduplicateSafetyItems(Array.isArray(baseItems) ? baseItems : INITIAL_SAFETY_ITEMS);
-      return generateSafetyChecklistFromActivities(INITIAL_ACTIVITIES, INITIAL_WORKERS, cleanBase);
+      const savedItems: SafetyChecklistItem[] | null = saved
+        ? JSON.parse(saved)
+        : null;
+      const savedDeleted = localStorage.getItem(STORAGE_KEYS.DELETED_SAFETY_IDS);
+      const deletedIds: string[] = savedDeleted ? JSON.parse(savedDeleted) : [];
+      return resolvePersistedSafetyTargets({
+        savedItems: Array.isArray(savedItems) ? savedItems : null,
+        deletedIds: Array.isArray(deletedIds) ? deletedIds : [],
+        activities: INITIAL_ACTIVITIES,
+        workers: INITIAL_WORKERS,
+        fallbackInitialItems: INITIAL_SAFETY_ITEMS,
+      });
     } catch {
-      return generateSafetyChecklistFromActivities(INITIAL_ACTIVITIES, INITIAL_WORKERS, INITIAL_SAFETY_ITEMS);
+      return resolvePersistedSafetyTargets({
+        savedItems: null,
+        deletedIds: [],
+        activities: INITIAL_ACTIVITIES,
+        workers: INITIAL_WORKERS,
+        fallbackInitialItems: INITIAL_SAFETY_ITEMS,
+      });
     }
   });
 
@@ -321,9 +564,12 @@ export default function App() {
     }
   });
 
-  // Load saved records from astra_records.json on boot if available (respecting daily Asia/Manila attendance reset)
+  // Load saved records from astra_records.json on boot if available without resetting user edits or changing daily
   useEffect(() => {
-    if (!isOnline) return;
+    if (!isOnline) {
+      setIsServerHydrated(true);
+      return;
+    }
     fetch('/api/records')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -336,28 +582,68 @@ export default function App() {
           });
           if (data.payload) {
             const parsed = parseAstraRecordsFromJson(JSON.stringify(data));
-            if (parsed) {
-              const todayManilaDate = formatManilaDmrDate();
-              const isSameManilaDay =
-                parsed.metadata?.dateFormatted === todayManilaDate;
-              if (!localStorage.getItem(STORAGE_KEYS.WORKERS)) {
-                setWorkers(
-                  isSameManilaDay
-                    ? parsed.workers
-                    : resetWorkersDailyAttendance(parsed.workers)
-                );
+            const serverSavedMs = Number(
+              (data.payload as { savedAtMs?: number })?.savedAtMs || 0
+            );
+            const localSavedMs = Number(
+              localStorage.getItem(STORAGE_KEYS.LAST_SAVED_MS) || 0
+            );
+            const hasLocalCustom =
+              localStorage.getItem(STORAGE_KEYS.USER_CUSTOMIZED) === 'true';
+
+            if (parsed && (!hasLocalCustom || serverSavedMs > localSavedMs)) {
+              if (serverSavedMs > 0) {
+                setLastSavedMs(serverSavedMs);
+                try {
+                  localStorage.setItem(
+                    STORAGE_KEYS.LAST_SAVED_MS,
+                    String(serverSavedMs)
+                  );
+                  localStorage.setItem(STORAGE_KEYS.USER_CUSTOMIZED, 'true');
+                } catch {
+                  // Ignore
+                }
               }
-              if (!localStorage.getItem(STORAGE_KEYS.ACTIVITIES)) {
+              if (Array.isArray(parsed.workers)) {
+                const nextWorkers = resolvePersistedWorkers(parsed.workers);
+                setWorkers(nextWorkers);
+                try {
+                  localStorage.setItem(
+                    STORAGE_KEYS.WORKERS,
+                    JSON.stringify(nextWorkers)
+                  );
+                } catch {
+                  // Ignore
+                }
+              }
+              if (Array.isArray(parsed.activities)) {
                 setActivities(parsed.activities);
               }
-              if (!localStorage.getItem(STORAGE_KEYS.META) && parsed.metadata) {
-                setMetadata({
-                  ...parsed.metadata,
-                  dateFormatted: todayManilaDate,
-                });
+              if (Array.isArray(parsed.safetyItems)) {
+                setSafetyItems(
+                  resolvePersistedSafetyTargets({
+                    savedItems: parsed.safetyItems,
+                    deletedIds: deletedSafetyIds,
+                    activities: parsed.activities || INITIAL_ACTIVITIES,
+                    workers: parsed.workers || INITIAL_WORKERS,
+                    fallbackInitialItems: INITIAL_SAFETY_ITEMS,
+                  })
+                );
               }
-              if (!localStorage.getItem(STORAGE_KEYS.DOLE_INCIDENTS)) {
-                const nonSampleIncidents = (parsed.doleIncidents || []).filter(
+              if (parsed.metadata) {
+                setMetadata(parsed.metadata);
+              }
+              if (typeof parsed.safetyGeneralNotes === 'string' && parsed.safetyGeneralNotes) {
+                setSafetyGeneralNotes(parsed.safetyGeneralNotes);
+              }
+              if (Array.isArray(parsed.officerNotes)) {
+                setOfficerNotes(parsed.officerNotes);
+              }
+              if (Array.isArray(parsed.savedSafetyLogs)) {
+                setSavedSafetyLogs(parsed.savedSafetyLogs);
+              }
+              if (Array.isArray(parsed.doleIncidents)) {
+                const nonSampleIncidents = parsed.doleIncidents.filter(
                   (inc) =>
                     inc.id !== 'dole-inc-1' &&
                     inc.id !== 'dole-inc-2' &&
@@ -371,18 +657,23 @@ export default function App() {
       })
       .catch(() => {
         // Offline or local-only
+      })
+      .finally(() => {
+        setIsServerHydrated(true);
       });
   }, [isOnline]);
 
-  // Automatically save any edited or added records directly into astra_records.json when unlocked
+  // Automatically save any edited, added, or removed records directly into astra_records.json
   useEffect(() => {
-    if (!isPinUnlocked || !isOnline) return;
+    if (!isServerHydrated || !isOnline) return;
+    if (lastSavedMs <= 0) return;
     fetch('/api/records/save', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         targetPin,
         payload: {
+          savedAtMs: lastSavedMs,
           metadata,
           workers,
           activities,
@@ -397,8 +688,10 @@ export default function App() {
       // Offline fallback remains in localStorage
     });
   }, [
+    isServerHydrated,
     isPinUnlocked,
     isOnline,
+    lastSavedMs,
     targetPin,
     metadata,
     workers,
@@ -442,6 +735,17 @@ export default function App() {
       // Ignore
     }
   }, [safetyItems]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.DELETED_SAFETY_IDS,
+        JSON.stringify(deletedSafetyIds)
+      );
+    } catch {
+      // Ignore
+    }
+  }, [deletedSafetyIds]);
 
   useEffect(() => {
     try {
@@ -616,6 +920,7 @@ export default function App() {
             pin: enteredPin,
             targetPin,
             payload: {
+              savedAtMs: lastSavedMs,
               metadata,
               workers,
               activities,
@@ -646,6 +951,7 @@ export default function App() {
     [
       doleIncidents,
       targetPin,
+      lastSavedMs,
       metadata,
       workers,
       activities,
@@ -718,39 +1024,75 @@ export default function App() {
 
   const handleUpdateMetadata = (newMeta: DmrMetadata) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       setMetadata(newMeta);
     });
   };
 
   const handleUpdateWorker = (updated: Worker) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setWorkers((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
+      markUserCustomized();
+      setWorkers((prev) => {
+        const next = updateWorkerProfile(prev, updated);
+        try {
+          localStorage.setItem(STORAGE_KEYS.WORKERS, JSON.stringify(next));
+        } catch {
+          // Ignore
+        }
+        return next;
+      });
     });
   };
 
   const handleAddWorker = (newWorker: Omit<Worker, 'id'>) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      const id = `w-${Date.now()}`;
-      setWorkers((prev) => [...prev, { ...newWorker, id }]);
+      markUserCustomized();
+      const created = createWorkerProfile(newWorker);
+      setWorkers((prev) => {
+        const next = [...prev, created];
+        try {
+          localStorage.setItem(STORAGE_KEYS.WORKERS, JSON.stringify(next));
+        } catch {
+          // Ignore
+        }
+        return next;
+      });
     });
   };
 
   const handleDeleteWorker = (id: string) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setWorkers((prev) => prev.filter((w) => w.id !== id));
+      markUserCustomized();
+      setWorkers((prev) => {
+        const next = deleteWorkerProfile(prev, id);
+        try {
+          localStorage.setItem(STORAGE_KEYS.WORKERS, JSON.stringify(next));
+        } catch {
+          // Ignore
+        }
+        return next;
+      });
     });
   };
 
   const handleMarkAllPresent = () => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setWorkers((prev) =>
-        prev.map((w) => setWorkerFullDayStatus(w, 'present'))
-      );
+      markUserCustomized();
+      setWorkers((prev) => {
+        const next = prev.map((w) => setWorkerFullDayStatus(w, 'present'));
+        try {
+          localStorage.setItem(STORAGE_KEYS.WORKERS, JSON.stringify(next));
+        } catch {
+          // Ignore
+        }
+        return next;
+      });
     });
   };
 
   const handleResetDailyAttendance = () => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       const resetResult = checkAndApplyDailyManilaReset({
         lastDateKey: null,
         workers,
@@ -765,6 +1107,7 @@ export default function App() {
 
   const handleResetDefault17Pax = () => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       setWorkers(INITIAL_WORKERS);
       setActivities(INITIAL_ACTIVITIES);
       setMetadata({
@@ -776,6 +1119,7 @@ export default function App() {
 
   const handleUpdateActivity = (updated: ActivitySection) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       setActivities((prev) =>
         prev.map((a) => (a.code === updated.code ? updated : a))
       );
@@ -784,61 +1128,46 @@ export default function App() {
 
   const handleAddActivity = (newAct: ActivitySection) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setActivities((prev) => [...prev, newAct]);
+      markUserCustomized();
+      setActivities((prev) => addActivityAndResequence(prev, newAct));
     });
   };
 
   const handleDeleteActivity = (code: string) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setActivities((prev) => prev.filter((a) => a.code !== code));
-    });
-  };
-
-  const handleUpdateSafetyItem = (updated: SafetyChecklistItem) => {
-    guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setSafetyItems((prev) =>
-        prev.map((i) => (i.id === updated.id ? updated : i))
-      );
-    });
-  };
-
-  const handleAddSafetyItem = (newItem: Omit<SafetyChecklistItem, 'id'>) => {
-    guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setSafetyItems((prev) => [
-        ...prev,
-        { ...newItem, id: `sc-${Date.now()}` },
-      ]);
-    });
-  };
-
-  const handleDeleteSafetyItem = (id: string) => {
-    guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setSafetyItems((prev) => prev.filter((i) => i.id !== id));
-    });
-  };
-
-  const handleMarkAllSafe = () => {
-    guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setSafetyItems((prev) => prev.map((i) => ({ ...i, status: 'pass' })));
-    });
-  };
-
-  const handleSyncActivitiesWithSafety = () => {
-    guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setSafetyItems((prev) => {
-        const synced = generateSafetyChecklistFromActivities(activities, workers, prev);
-        try {
-          localStorage.setItem(STORAGE_KEYS.SAFETY, JSON.stringify(synced));
-        } catch {
-          // Ignore
-        }
-        return synced;
+      markUserCustomized();
+      const result = deleteActivityAndResequence({
+        activities,
+        workers,
+        safetyItems,
+        codeToDelete: code,
       });
+      setActivities(result.activities);
+      setWorkers(result.workers);
+      setSafetyItems(result.safetyItems);
+    });
+  };
+
+  const handleReorderActivities = (fromIndex: number, toIndex: number) => {
+    guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      if (fromIndex === toIndex) return;
+      markUserCustomized();
+      const result = reorderActivitiesAndResequence({
+        activities,
+        workers,
+        safetyItems,
+        fromIndex,
+        toIndex,
+      });
+      setActivities(result.activities);
+      setWorkers(result.workers);
+      setSafetyItems(result.safetyItems);
     });
   };
 
   const handleArchiveTodayDmr = () => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       const todayKey = getManilaDateKey();
       const snapshot = createHistoricalDmrSnapshot({
         dateKey: todayKey,
@@ -865,6 +1194,7 @@ export default function App() {
 
   const handleRestoreDmrSnapshot = (record: HistoricalDmrRecord) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       if (record.workersSnapshot && record.workersSnapshot.length > 0) {
         setWorkers(record.workersSnapshot);
         try {
@@ -877,14 +1207,9 @@ export default function App() {
     });
   };
 
-  const handleUpdateGeneralNotes = (notes: string) => {
-    guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setSafetyGeneralNotes(notes);
-    });
-  };
-
   const handleAddOfficerNote = (newNote: Omit<SafetyOfficerNote, 'id'>) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       setOfficerNotes((prev) => [
         { ...newNote, id: `note-${Date.now()}` },
         ...prev,
@@ -894,6 +1219,7 @@ export default function App() {
 
   const handleUpdateOfficerNote = (updated: SafetyOfficerNote) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       setOfficerNotes((prev) =>
         prev.map((n) => (n.id === updated.id ? updated : n))
       );
@@ -902,12 +1228,14 @@ export default function App() {
 
   const handleDeleteOfficerNote = (id: string) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       setOfficerNotes((prev) => prev.filter((n) => n.id !== id));
     });
   };
 
   const handleAddDoleIncident = (newIncident: DoleIncidentReport) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       setDoleIncidents((prev) => [newIncident, ...prev]);
       if (!newIncident.pinApproved) {
         setIsPinApproved(false);
@@ -917,6 +1245,7 @@ export default function App() {
 
   const handleUpdateDoleIncident = (updated: DoleIncidentReport) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       setDoleIncidents((prev) =>
         prev.map((inc) => (inc.id === updated.id ? updated : inc))
       );
@@ -925,6 +1254,7 @@ export default function App() {
 
   const handleDeleteDoleIncident = (id: string) => {
     guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
+      markUserCustomized();
       setDoleIncidents((prev) => prev.filter((inc) => inc.id !== id));
     });
   };
@@ -933,35 +1263,6 @@ export default function App() {
     (w) => w.position === 'Safety Officer II' && w.status === 'present'
   );
   const officerName = safetyOfficerWorker ? safetyOfficerWorker.name : 'Alex';
-
-  const handleSaveSafetyInspectionLog = () => {
-    guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      const stats = computeSafetyInspectionStats(safetyItems);
-      const savedAt = `${formatManilaTime()} PHT`;
-      const logId = `log_${Date.now()}`;
-      const newLog: SavedSafetyInspectionLog = {
-        id: logId,
-        savedAt,
-        dateFormatted: metadata.dateFormatted || formatManilaDmrDate(),
-        projectName: metadata.projectName,
-        officerName,
-        weather: metadata.weather,
-        generalNotes: safetyGeneralNotes,
-        passedCount: stats.passedCount,
-        actionCount: stats.actionCount,
-        totalItems: stats.totalItems,
-        totalPhotos: stats.totalPhotos,
-        itemsSnapshot: safetyItems,
-      };
-      setSavedSafetyLogs((prev) => [newLog, ...prev]);
-    });
-  };
-
-  const handleDeleteSavedSafetyLog = (id: string) => {
-    guardMutationWithPin(isPinUnlocked, requirePinForEdit, () => {
-      setSavedSafetyLogs((prev) => prev.filter((l) => l.id !== id));
-    });
-  };
 
   const handleQuickCopyDmr = async () => {
     if (!isPinUnlocked) {
@@ -1006,7 +1307,7 @@ export default function App() {
       className="min-h-screen flex flex-col bg-slate-50 text-slate-900 pb-20 lg:pb-10"
     >
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-30 h-14 sm:h-16 bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-6">
+      <header className="sticky top-0 z-30 h-14 sm:h-16 bg-slate-900 text-white border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-6">
         {/* Zone 1: Single text element wordmark */}
         <a
           href="#top"
@@ -1014,7 +1315,7 @@ export default function App() {
             e.preventDefault();
             handleSelectTab('attendance');
           }}
-          className="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+          className="text-sm sm:text-lg font-bold tracking-tight text-white whitespace-nowrap truncate min-w-0"
         >
           ASTRA Safety & DMR
         </a>
@@ -1045,17 +1346,6 @@ export default function App() {
             }`}
           >
             Activities
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSelectTab('safety')}
-            className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'safety'
-                ? 'text-amber-400 underline underline-offset-8 decoration-2'
-                : 'hover:text-white'
-            }`}
-          >
-            Safety Inspection
           </button>
           <button
             type="button"
@@ -1130,7 +1420,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleQuickCopyDmr}
-            className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               quickCopied
                 ? 'bg-emerald-600 text-white'
                 : 'bg-amber-600 hover:bg-amber-700 text-white'
@@ -1181,11 +1471,16 @@ export default function App() {
                 onMarkAllPresent={handleMarkAllPresent}
                 onResetDailyAttendance={handleResetDailyAttendance}
                 onResetDefault17Pax={handleResetDefault17Pax}
-                onUpdateSafetyItem={handleUpdateSafetyItem}
-                onAddSafetyItem={handleAddSafetyItem}
-                onDeleteSafetyItem={handleDeleteSafetyItem}
-                onMarkAllSafe={handleMarkAllSafe}
                 onUpdateActivity={handleUpdateActivity}
+                liveWeather={liveWeather}
+                isFetchingWeather={isFetchingWeather}
+                selectedWeatherLocationId={selectedWeatherLocationId}
+                includeTempInDmrWeather={includeTempInDmrWeather}
+                customGpsLocation={customGpsLocation}
+                onChangeWeatherLocation={handleChangeWeatherLocation}
+                onRefreshLiveWeather={handleRefreshLiveWeather}
+                onUseGpsWeather={handleUseGpsWeatherLocation}
+                onToggleIncludeTempInDmr={handleToggleIncludeTempInDmr}
               />
             )}
 
@@ -1196,29 +1491,8 @@ export default function App() {
                 onUpdateActivity={handleUpdateActivity}
                 onAddActivity={handleAddActivity}
                 onDeleteActivity={handleDeleteActivity}
+                onReorderActivities={handleReorderActivities}
                 onUpdateWorker={handleUpdateWorker}
-              />
-            )}
-
-            {activeTab === 'safety' && (
-              <SafetyInspectionTab
-                items={safetyItems}
-                officerName={officerName}
-                projectName={metadata.projectName}
-                dateFormatted={metadata.dateFormatted}
-                weather={metadata.weather}
-                generalNotes={safetyGeneralNotes}
-                savedLogs={savedSafetyLogs}
-                onUpdateGeneralNotes={handleUpdateGeneralNotes}
-                onUpdateItem={handleUpdateSafetyItem}
-                onAddItem={handleAddSafetyItem}
-                onDeleteItem={handleDeleteSafetyItem}
-                onMarkAllCompliant={handleMarkAllSafe}
-                onSaveInspectionLog={handleSaveSafetyInspectionLog}
-                onDeleteSavedLog={handleDeleteSavedSafetyLog}
-                activities={activities}
-                workers={workers}
-                onSyncActivitiesWithSafety={handleSyncActivitiesWithSafety}
               />
             )}
 
@@ -1273,6 +1547,15 @@ export default function App() {
                   shiftSession={shiftSession}
                   onChangeShiftSession={setShiftSession}
                   onOpenCalendar={() => handleSelectTab('calendar')}
+                  onUpdateMetadata={handleUpdateMetadata}
+                  liveWeather={liveWeather}
+                  isFetchingWeather={isFetchingWeather}
+                  selectedWeatherLocationId={selectedWeatherLocationId}
+                  includeTempInDmrWeather={includeTempInDmrWeather}
+                  customGpsLocation={customGpsLocation}
+                  onChangeWeatherLocation={handleChangeWeatherLocation}
+                  onRefreshLiveWeather={handleRefreshLiveWeather}
+                  onToggleIncludeTempInDmr={handleToggleIncludeTempInDmr}
                 />
               </div>
             )}
@@ -1293,11 +1576,16 @@ export default function App() {
                   onMarkAllPresent={handleMarkAllPresent}
                   onResetDailyAttendance={handleResetDailyAttendance}
                   onResetDefault17Pax={handleResetDefault17Pax}
-                  onUpdateSafetyItem={handleUpdateSafetyItem}
-                  onAddSafetyItem={handleAddSafetyItem}
-                  onDeleteSafetyItem={handleDeleteSafetyItem}
-                  onMarkAllSafe={handleMarkAllSafe}
                   onUpdateActivity={handleUpdateActivity}
+                  liveWeather={liveWeather}
+                  isFetchingWeather={isFetchingWeather}
+                  selectedWeatherLocationId={selectedWeatherLocationId}
+                  includeTempInDmrWeather={includeTempInDmrWeather}
+                  customGpsLocation={customGpsLocation}
+                  onChangeWeatherLocation={handleChangeWeatherLocation}
+                  onRefreshLiveWeather={handleRefreshLiveWeather}
+                  onUseGpsWeather={handleUseGpsWeatherLocation}
+                  onToggleIncludeTempInDmr={handleToggleIncludeTempInDmr}
                 />
               </div>
             )}
@@ -1317,6 +1605,15 @@ export default function App() {
               shiftSession={shiftSession}
               onChangeShiftSession={setShiftSession}
               onOpenCalendar={() => handleSelectTab('calendar')}
+              onUpdateMetadata={handleUpdateMetadata}
+              liveWeather={liveWeather}
+              isFetchingWeather={isFetchingWeather}
+              selectedWeatherLocationId={selectedWeatherLocationId}
+              includeTempInDmrWeather={includeTempInDmrWeather}
+              customGpsLocation={customGpsLocation}
+              onChangeWeatherLocation={handleChangeWeatherLocation}
+              onRefreshLiveWeather={handleRefreshLiveWeather}
+              onToggleIncludeTempInDmr={handleToggleIncludeTempInDmr}
             />
           </aside>
         </div>
@@ -1348,7 +1645,7 @@ export default function App() {
       {/* Fixed Bottom Navigation Tab Bar for Android / iOS Native App Feel */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 grid grid-cols-7 items-center h-16 pb-safe px-0.5"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 grid grid-cols-6 items-center h-16 pb-safe px-0.5"
       >
         <button
           type="button"
@@ -1377,21 +1674,6 @@ export default function App() {
           <Layers className="w-5 h-5" />
           <span className="text-[9px] tracking-tight mt-0.5 whitespace-nowrap">
             Activities
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleSelectTab('safety')}
-          className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
-            activeTab === 'safety'
-              ? 'text-amber-700 font-bold'
-              : 'text-slate-500 hover:text-slate-900 font-medium'
-          }`}
-        >
-          <ShieldCheck className="w-5 h-5" />
-          <span className="text-[9px] tracking-tight mt-0.5 whitespace-nowrap">
-            Safety
           </span>
         </button>
 

@@ -10,22 +10,24 @@ import {
   Trash2,
   X,
   CloudSun,
+  CloudRain,
+  Cloud,
   Calendar,
   Building2,
   Briefcase,
   TrendingUp,
   Sun,
-  Sunset,
   RotateCcw,
-  ShieldCheck,
   Layers,
-  CheckCircle2,
-  AlertTriangle,
-  Camera,
-  Target,
-  Plus,
-  Users,
   ListChecks,
+  RefreshCw,
+  Thermometer,
+  Droplets,
+  Wind,
+  MapPin,
+  Moon,
+  LocateFixed,
+  Umbrella,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -46,10 +48,7 @@ import {
   ActivitySection,
   DmrMetadata,
   SafetyChecklistItem,
-  SafetyCheckStatus,
-  SAFETY_CATEGORIES,
   INITIAL_SAFETY_ITEMS,
-  getSafetyTargetShortLabel,
   computePositionCounts,
   computeTotalPresent,
   computeShiftBreakdown,
@@ -59,14 +58,19 @@ import {
   getAfternoonStatus,
   isWorkerPresentOnDay,
   setWorkerFullDayStatus,
-  setWorkerSessionStatus,
   buildWeeklyManpowerTrend,
   getMorningWeather,
-  getAfternoonWeather,
-  formatDmrWeatherText,
   formatManilaDmrDate,
   formatManilaTime,
+  unassignWorkerFromActivity,
 } from '../utils/dmrLogic';
+import {
+  SiteWeatherReading,
+  SiteLocationPreset,
+  SITE_WEATHER_LOCATIONS,
+  createFallbackWeatherReading,
+  formatLiveWeatherDmrString,
+} from '../utils/weatherService';
 import {
   ConfirmDialogConfig,
   createDeleteConfirmation,
@@ -88,19 +92,27 @@ interface AttendanceTabProps {
   onMarkAllPresent: () => void;
   onResetDailyAttendance?: () => void;
   onResetDefault17Pax: () => void;
-  onUpdateSafetyItem?: (item: SafetyChecklistItem) => void;
-  onAddSafetyItem?: (item: Omit<SafetyChecklistItem, 'id'>) => void;
-  onDeleteSafetyItem?: (id: string) => void;
-  onMarkAllSafe?: () => void;
   onUpdateActivity?: (activity: ActivitySection) => void;
+  liveWeather?: SiteWeatherReading;
+  isFetchingWeather?: boolean;
+  selectedWeatherLocationId?: string;
+  includeTempInDmrWeather?: boolean;
+  customGpsLocation?: SiteLocationPreset | null;
+  onChangeWeatherLocation?: (locationId: string) => void;
+  onRefreshLiveWeather?: () => void;
+  onUseGpsWeather?: () => void;
+  onToggleIncludeTempInDmr?: (includeTemp: boolean) => void;
 }
 
-const WEATHER_OPTIONS = [
+const BASE_WEATHER_OPTIONS = [
   'SUNNY DAY',
+  'CLEAR SKY',
   'FAIR WEATHER',
   'PARTLY CLOUDY',
+  'CLOUDY / OVERCAST',
   'CLOUDY DAY',
   'LIGHT RAIN',
+  'HEAVY RAIN',
   'HEAVY RAIN / WINDY',
 ];
 
@@ -117,11 +129,16 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   onMarkAllPresent,
   onResetDailyAttendance,
   onResetDefault17Pax,
-  onUpdateSafetyItem,
-  onAddSafetyItem,
-  onDeleteSafetyItem,
-  onMarkAllSafe,
   onUpdateActivity,
+  liveWeather = createFallbackWeatherReading(SITE_WEATHER_LOCATIONS[0]),
+  isFetchingWeather = false,
+  selectedWeatherLocationId = SITE_WEATHER_LOCATIONS[0].id,
+  includeTempInDmrWeather = true,
+  customGpsLocation = null,
+  onChangeWeatherLocation,
+  onRefreshLiveWeather,
+  onUseGpsWeather,
+  onToggleIncludeTempInDmr,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPosition, setSelectedPosition] = useState<string>('ALL');
@@ -132,20 +149,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     null
   );
 
-  // Daily Safety Target Add / Edit Modal State
-  const [isSafetyTargetModalOpen, setIsSafetyTargetModalOpen] = useState(false);
-  const [editingSafetyTargetId, setEditingSafetyTargetId] = useState<string | null>(null);
-  const [targetShortLabel, setTargetShortLabel] = useState('');
-  const [targetTitle, setTargetTitle] = useState('');
-  const [targetCategory, setTargetCategory] = useState<SafetyChecklistItem['category']>(
-    'PPE & Personnel'
-  );
-  const [targetArea, setTargetArea] = useState('');
-  const [targetStatus, setTargetStatus] = useState<SafetyCheckStatus>('pass');
-  const [targetRemarks, setTargetRemarks] = useState('');
-  const [targetFormError, setTargetFormError] = useState('');
-
-  // New worker form state
+  // New worker profile form state
   const [newName, setNewName] = useState('');
   const [newPosition, setNewPosition] = useState<PositionCategory>('Labor');
   const [newRoleLabel, setNewRoleLabel] = useState('labor');
@@ -163,26 +167,31 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     shiftSession
   );
   const currentMorningWeather = getMorningWeather(metadata);
-  const currentAfternoonWeather = getAfternoonWeather(metadata);
 
-  const handleMorningWeatherChange = (newAmWeather: string) => {
-    const nextMeta: DmrMetadata = {
-      ...metadata,
-      morningWeather: newAmWeather,
-      afternoonWeather: currentAfternoonWeather,
-    };
-    nextMeta.weather = formatDmrWeatherText(nextMeta, 'full_day');
-    onUpdateMetadata(nextMeta);
-  };
+  // Build dynamic weather options so synced weather with temperature is always selectable
+  const weatherOptions = Array.from(
+    new Set([
+      liveWeather.formattedWithTemp,
+      liveWeather.conditionLabel,
+      currentMorningWeather,
+      ...BASE_WEATHER_OPTIONS,
+    ])
+  ).filter(Boolean);
 
-  const handleAfternoonWeatherChange = (newPmWeather: string) => {
-    const nextMeta: DmrMetadata = {
-      ...metadata,
-      morningWeather: currentMorningWeather,
-      afternoonWeather: newPmWeather,
-    };
-    nextMeta.weather = formatDmrWeatherText(nextMeta, 'full_day');
-    onUpdateMetadata(nextMeta);
+  const renderWeatherIcon = (shortCond: SiteWeatherReading['conditionShort']) => {
+    if (shortCond === 'Sunny') {
+      return <Sun className="w-4 h-4 text-amber-500 shrink-0" />;
+    }
+    if (shortCond === 'Clear') {
+      return <Moon className="w-4 h-4 text-slate-700 shrink-0" />;
+    }
+    if (shortCond === 'Light Rain' || shortCond === 'Heavy Rain') {
+      return <CloudRain className="w-4 h-4 text-sky-600 shrink-0" />;
+    }
+    if (shortCond === 'Cloudy') {
+      return <Cloud className="w-4 h-4 text-slate-500 shrink-0" />;
+    }
+    return <CloudSun className="w-4 h-4 text-amber-500 shrink-0" />;
   };
 
   const weeklyTrendData = buildWeeklyManpowerTrend(
@@ -205,10 +214,11 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
   };
 
   const filteredWorkers = workers.filter((w) => {
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
-      w.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      w.position.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      w.roleLabel.toLowerCase().includes(searchQuery.toLowerCase());
+      w.name.toLowerCase().includes(q) ||
+      w.position.toLowerCase().includes(q) ||
+      w.roleLabel.toLowerCase().includes(q);
     const matchesPos = selectedPosition === 'ALL' || w.position === selectedPosition;
     const workerSessionStat = getWorkerActiveSessionStatus(w);
     const matchesStatus = statusFilter === 'ALL' || workerSessionStat === statusFilter;
@@ -225,20 +235,24 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     setShowAddModal(true);
   };
 
+  const handleOpenEditWorkerModal = (worker: Worker) => {
+    setEditingWorker({ ...worker });
+  };
+
   const handlePositionChangeInForm = (pos: PositionCategory) => {
     setNewPosition(pos);
     const defaultLabels: Record<PositionCategory, string> = {
-      'Project In charge': '',
-      'Safety Officer II': '',
-      Supervisor: '',
-      Warehouseman: '',
-      Foreman: 'Foreman',
+      'Project In charge': 'PROJECT IN CHARGE',
+      'Safety Officer II': 'SAFETY OFFICER 2',
+      Supervisor: 'SUPERVISOR',
+      Warehouseman: 'WAREHOUSEMAN',
+      Foreman: 'FOREMAN FAÇADE',
       'Leadman/Installer': 'leadman installer',
-      Installer: 'installer',
-      Welder: 'welder',
-      Labor: 'labor',
+      Installer: 'installer/facade',
+      Welder: 'WELDER',
+      Labor: 'LABOR/façade',
       'Skilled/Installer': 'skilled installer',
-      'Sealant Applicator': 'Sealant applicator',
+      'Sealant Applicator': 'sealant applicator',
       'Skilled/Mason': 'mason',
     };
     setNewRoleLabel(defaultLabels[pos]);
@@ -267,75 +281,17 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
     e.preventDefault();
     if (!editingWorker) return;
     if (!editingWorker.name.trim()) return;
-    onUpdateWorker(editingWorker);
+    onUpdateWorker({
+      ...editingWorker,
+      name: editingWorker.name.trim(),
+      roleLabel: editingWorker.roleLabel.trim(),
+    });
     setEditingWorker(null);
-  };
-
-  const handleOpenAddSafetyTarget = () => {
-    setEditingSafetyTargetId(null);
-    setTargetShortLabel('');
-    setTargetTitle('');
-    setTargetCategory('Working at Heights & Gondola');
-    setTargetArea('33rd & 34th Flr');
-    setTargetStatus('pass');
-    setTargetRemarks('Verified compliant during daily inspection.');
-    setTargetFormError('');
-    setIsSafetyTargetModalOpen(true);
-  };
-
-  const handleOpenEditSafetyTarget = (item: SafetyChecklistItem, idx: number) => {
-    setEditingSafetyTargetId(item.id);
-    setTargetShortLabel(getSafetyTargetShortLabel(item, idx));
-    setTargetTitle(item.title);
-    setTargetCategory(item.category);
-    setTargetArea(item.area);
-    setTargetStatus(item.status);
-    setTargetRemarks(item.remarks || '');
-    setTargetFormError('');
-    setIsSafetyTargetModalOpen(true);
-  };
-
-  const handleSaveSafetyTarget = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanTitle = targetTitle.trim() || targetShortLabel.trim();
-    if (!cleanTitle) {
-      setTargetFormError('Please enter a target label or description.');
-      return;
-    }
-    const cleanShort =
-      targetShortLabel.trim() ||
-      (cleanTitle.length <= 18 ? cleanTitle : cleanTitle.slice(0, 16).trim());
-
-    if (editingSafetyTargetId) {
-      const existing = safetyItems.find((i) => i.id === editingSafetyTargetId);
-      if (existing && onUpdateSafetyItem) {
-        onUpdateSafetyItem({
-          ...existing,
-          shortLabel: cleanShort,
-          title: cleanTitle,
-          category: targetCategory,
-          area: targetArea.trim() || 'General Site',
-          status: targetStatus,
-          remarks: targetRemarks.trim(),
-        });
-      }
-    } else if (onAddSafetyItem) {
-      onAddSafetyItem({
-        shortLabel: cleanShort,
-        title: cleanTitle,
-        category: targetCategory,
-        area: targetArea.trim() || 'General Site',
-        status: targetStatus,
-        remarks: targetRemarks.trim() || 'Verified compliant.',
-        photos: [],
-      });
-    }
-    setIsSafetyTargetModalOpen(false);
   };
 
   return (
     <div className="space-y-6">
-      {/* Project & Shift Context Bar */}
+      {/* Project & Shift Context Bar + Live Weather Widget */}
       <section
         aria-label="Project & Weather Header Settings"
         className="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-4"
@@ -374,20 +330,20 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               onClick={() =>
                 setConfirmDialog(
                   createActionConfirmation(
-                    'Restore Default 17 Pax?',
-                    'Are you sure you want to restore the default 17 Pax worker roster and activities? Custom roster changes will be replaced.',
-                    'Restore 17 Pax',
+                    'Restore Default Worker Roster?',
+                    'Are you sure you want to restore the default worker roster and activities? Custom roster changes will be replaced.',
+                    'Restore Roster',
                     'warning',
                     () => onResetDefault17Pax()
                   )
                 )
               }
-              title="Restore default 17 Pax workers preset"
+              title="Restore default workers roster preset"
               className="min-h-[38px] sm:min-h-[40px] px-2 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              <span className="sm:hidden">Reset 17</span>
-              <span className="hidden sm:inline">Restore 17 Pax</span>
+              <span className="sm:hidden">Restore</span>
+              <span className="hidden sm:inline">Restore Default Roster</span>
             </button>
             <button
               type="button"
@@ -411,11 +367,150 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             </button>
             <button
               type="button"
+              data-testid="add-worker-profile-btn"
               onClick={handleOpenAddModal}
               className="min-h-[38px] sm:min-h-[40px] px-2 sm:px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5 shrink-0" />
-              <span>Add Worker</span>
+              <span>Add Worker Profile</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Compact Live Site Weather Bar on Main Dashboard */}
+        <div
+          data-testid="dashboard-live-weather-banner"
+          data-allow-when-locked="true"
+          className="rounded-xl bg-amber-50/70 border border-amber-200/80 px-3 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-white border border-amber-200 flex items-center justify-center shrink-0">
+              {renderWeatherIcon(liveWeather.conditionShort)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-bold uppercase tracking-wide text-amber-800 leading-tight">
+                Live Site Weather
+              </div>
+              <div className="flex items-baseline gap-1.5 flex-wrap leading-tight mt-0.5">
+                <span
+                  data-testid="dashboard-weather-condition"
+                  className="text-xs sm:text-sm font-bold text-slate-900"
+                >
+                  {liveWeather.conditionShort} ({liveWeather.temperatureC}°C)
+                </span>
+                {liveWeather.description &&
+                  liveWeather.description.toLowerCase() !==
+                    liveWeather.conditionShort.toLowerCase() && (
+                    <span className="text-[11px] text-slate-600 truncate">
+                      — {liveWeather.description}
+                    </span>
+                  )}
+              </div>
+              <div className="flex items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-600 mt-0.5 flex-wrap">
+                <span className="inline-flex items-center gap-1">
+                  <Thermometer className="w-3 h-3 text-amber-600 shrink-0" />
+                  Feels {liveWeather.feelsLikeC}°C
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Droplets className="w-3 h-3 text-sky-600 shrink-0" />
+                  {liveWeather.humidityPercent}% RH
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Wind className="w-3 h-3 text-slate-500 shrink-0" />
+                  {liveWeather.windSpeedKmh} km/h
+                  {liveWeather.windGustsKmh !== undefined &&
+                  liveWeather.windGustsKmh > liveWeather.windSpeedKmh + 5
+                    ? ` (Gust ${liveWeather.windGustsKmh})`
+                    : ''}
+                </span>
+                {liveWeather.rainChancePercent !== undefined && (
+                  <span className="inline-flex items-center gap-1 text-sky-700 font-medium">
+                    <Umbrella className="w-3 h-3 text-sky-600 shrink-0" />
+                    {liveWeather.rainChancePercent}% rain
+                  </span>
+                )}
+              </div>
+              <p
+                data-testid="dashboard-weather-source"
+                className="text-[10px] text-slate-500 mt-0.5 leading-snug"
+              >
+                {liveWeather.fetchedAt} ·{' '}
+                {liveWeather.source === 'live_api' && liveWeather.providerSummary
+                  ? liveWeather.providerSummary
+                  : 'Offline Cache'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 w-full lg:w-auto shrink-0">
+            <div className="relative flex-1 lg:flex-initial min-w-0 flex items-center">
+              <MapPin className="w-3.5 h-3.5 text-amber-700 absolute left-2.5 pointer-events-none shrink-0" />
+              <select
+                aria-label="Select site location for live weather"
+                data-testid="dashboard-weather-location-select"
+                value={selectedWeatherLocationId}
+                onChange={(e) => onChangeWeatherLocation?.(e.target.value)}
+                className="w-full lg:w-52 min-w-0 h-8 sm:h-9 pl-7 pr-6 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800 truncate focus:border-amber-600 focus:outline-none cursor-pointer"
+              >
+                {SITE_WEATHER_LOCATIONS.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {loc.name}
+                  </option>
+                ))}
+                {customGpsLocation && (
+                  <option value={customGpsLocation.id}>
+                    {customGpsLocation.name}
+                  </option>
+                )}
+              </select>
+            </div>
+
+            {onUseGpsWeather && (
+              <button
+                type="button"
+                data-testid="dashboard-gps-weather-btn"
+                onClick={onUseGpsWeather}
+                aria-label="Use current GPS coordinates for site weather"
+                title="Use device GPS location for hyper-local weather"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 hover:text-amber-700 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              >
+                <LocateFixed className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              data-testid="dashboard-refresh-weather-btn"
+              onClick={() => {
+                if (onRefreshLiveWeather) {
+                  onRefreshLiveWeather();
+                } else {
+                  const synced = formatLiveWeatherDmrString(
+                    liveWeather,
+                    includeTempInDmrWeather
+                  );
+                  onUpdateMetadata({
+                    ...metadata,
+                    weather: synced,
+                    morningWeather: synced,
+                    afternoonWeather: synced,
+                  });
+                }
+              }}
+              title="Sync live weather for selected site"
+              className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 text-amber-400 shrink-0 ${
+                  isFetchingWeather ? 'animate-spin' : ''
+                }`}
+              />
+              <span className="sm:hidden">
+                {isFetchingWeather ? 'Sync...' : 'Sync'}
+              </span>
+              <span className="hidden sm:inline">
+                {isFetchingWeather ? 'Updating...' : 'Sync Weather'}
+              </span>
             </button>
           </div>
         </div>
@@ -494,13 +589,25 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           </div>
 
           <div>
-            <label
-              htmlFor="dmr-morning-weather-select"
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 mb-1.5"
-            >
-              <CloudSun className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span>Site Weather</span>
-            </label>
+            <div className="flex items-center justify-between gap-1 mb-1.5">
+              <label
+                htmlFor="dmr-morning-weather-select"
+                className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"
+              >
+                <CloudSun className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span>Site Weather (DMR)</span>
+              </label>
+              <button
+                type="button"
+                data-allow-when-locked="true"
+                onClick={() =>
+                  onToggleIncludeTempInDmr?.(!includeTempInDmrWeather)
+                }
+                className="text-[11px] font-bold text-amber-700 hover:text-amber-800 cursor-pointer shrink-0"
+              >
+                {includeTempInDmrWeather ? 'With °C' : 'Condition Only'}
+              </button>
+            </div>
             <select
               id="dmr-morning-weather-select"
               data-testid="dmr-morning-weather-select"
@@ -516,7 +623,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               }}
               className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-900 focus:bg-white focus:border-amber-600 focus:outline-none"
             >
-              {WEATHER_OPTIONS.map((w) => (
+              {weatherOptions.map((w) => (
                 <option key={`weather-${w}`} value={w}>
                   {w}
                 </option>
@@ -526,75 +633,59 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         </div>
       </section>
 
-
-      {/* Daily Safety Targets & Site Activities Progress Dashboard */}
+      {/* Site Activities Progress Dashboard */}
       <section
-        aria-label="Daily Safety Targets and Site Activities Progress Dashboard"
+        aria-label="Site Activities Progress Dashboard"
         data-testid="daily-progress-dashboard"
         className="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3.5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0">
-              <Target className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  Daily Safety Targets & Site Activities Progress
-                </h3>
-                <span
-                  data-testid="overall-target-pct"
-                  className={`px-2 py-0.5 rounded-lg text-xs font-bold font-mono tabular-nums ${
-                    dailyProgress.overallCompletionPct === 100
-                      ? 'bg-emerald-100 text-emerald-900 border border-emerald-200'
-                      : 'bg-amber-100 text-amber-900 border border-amber-200'
-                  }`}
-                >
-                  {dailyProgress.overallCompletionPct}% Complete
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Live completion tracker for OSHS safety compliance, active site crews & daily activity checks
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 w-full sm:w-auto">
-            {onMarkAllSafe && dailyProgress.safetyCompletionPct < 100 && (
-              <button
-                type="button"
-                data-testid="quick-mark-all-safe-btn"
-                onClick={() =>
-                  setConfirmDialog(
-                    createActionConfirmation(
-                      'Mark All Safety Targets Safe?',
-                      `Mark all ${safetyItems.length} daily safety targets as Compliant (Safe)?`,
-                      'Mark All Safe',
-                      'primary',
-                      () => onMarkAllSafe()
-                    )
-                  )
-                }
-                className="flex-1 sm:flex-initial min-h-[38px] px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+        <div
+          data-testid="site-activities-card"
+          className="space-y-3"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2.5">
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  dailyProgress.siteActivitiesCompletionPct === 100
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-900 text-amber-400'
+                }`}
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                <span>All Safe (100%)</span>
-              </button>
-            )}
+                <Layers className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                    Site Activities Progress ({activities.length > 0 ? `${activities[0].code}–${activities[activities.length - 1].code}` : 'None'})
+                  </h3>
+                  <span
+                    data-testid="site-activities-pct"
+                    className="text-xs font-bold font-mono tabular-nums text-slate-700"
+                  >
+                    · {dailyProgress.siteActivitiesCompletionPct}% Complete
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Crew Manned: <strong className="text-slate-800 font-mono">{dailyProgress.activeActivitiesCount}/{dailyProgress.totalActivitiesCount}</strong> ({dailyProgress.activeActivitiesPct}%) · Photo Checks: <strong className="text-slate-800 font-mono">{dailyProgress.photoChecksCompleted}/{dailyProgress.photoChecksTotal}</strong> ({dailyProgress.photoVerificationPct}%)
+                </p>
+              </div>
+            </div>
+
             {onUpdateActivity && (
               <button
                 type="button"
                 data-testid="quick-verify-all-activities-btn"
                 onClick={() => {
                   const shouldMarkDone = dailyProgress.photoVerificationPct < 100;
+                  const actRangeText = activities.length > 0 ? `${activities[0].code}–${activities[activities.length - 1].code}` : 'None';
                   setConfirmDialog(
                     createActionConfirmation(
                       shouldMarkDone
                         ? 'Check All Activities?'
                         : 'Reset Activity Checks?',
                       shouldMarkDone
-                        ? `Mark all ${activities.length} site activities (A–I) as Morning & Afternoon photo verified?`
+                        ? `Mark all ${activities.length} site activities (${actRangeText}) as Morning & Afternoon photo verified?`
                         : 'Clear all Morning & Afternoon photo check marks across all activities?',
                       shouldMarkDone ? 'Check All' : 'Reset Checks',
                       shouldMarkDone ? 'primary' : 'warning',
@@ -617,7 +708,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     )
                   );
                 }}
-                className="flex-1 sm:flex-initial min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                className="w-full sm:w-auto min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer shrink-0"
               >
                 <ListChecks className="w-3.5 h-3.5 text-slate-700 shrink-0" />
                 <span>
@@ -628,300 +719,100 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               </button>
             )}
           </div>
-        </div>
 
-        {/* Overall Solid Progress Bar */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-600">
-              Combined Daily Site Target Readiness
-            </span>
-            <span className="font-bold font-mono tabular-nums text-slate-900">
-              Safety {dailyProgress.safetyCompletionPct}% · Activities {dailyProgress.siteActivitiesCompletionPct}%
-            </span>
-          </div>
           <div
             role="progressbar"
-            aria-label="Overall Daily Target Completion"
-            aria-valuenow={dailyProgress.overallCompletionPct}
+            aria-label="Site Activities Completion Percentage"
+            aria-valuenow={dailyProgress.siteActivitiesCompletionPct}
             aria-valuemin={0}
             aria-valuemax={100}
             className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200/80"
           >
             <div
               className={`h-full transition-all duration-300 ${
-                dailyProgress.overallCompletionPct === 100
+                dailyProgress.siteActivitiesCompletionPct === 100
                   ? 'bg-emerald-600'
-                  : 'bg-amber-600'
+                  : 'bg-slate-900'
               }`}
-              style={{ width: `${dailyProgress.overallCompletionPct}%` }}
+              style={{ width: `${dailyProgress.siteActivitiesCompletionPct}%` }}
             />
           </div>
-        </div>
 
-        {/* Two-Card Breakdown: Daily Safety Targets & Site Activities Progress */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-0.5">
-          {/* Card 1: Daily Safety Targets */}
-          <div
-            data-testid="safety-targets-card"
-            className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 flex flex-col justify-between gap-3"
-          >
-            <div className="space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      dailyProgress.safetyCompletionPct === 100
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-amber-600 text-white'
+          {/* Interactive Site Activity Quick-Check Chips */}
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold text-slate-500">
+              Tap activity ({activities.length > 0 ? `${activities[0].code}–${activities[activities.length - 1].code}` : 'None'}) to mark AM/PM photo & task check:
+            </p>
+            <div className="grid grid-cols-3 sm:grid-cols-3 gap-1.5">
+              {activities.map((act) => {
+                const crewCount = workers.filter(
+                  (w) =>
+                    w.activityCode === act.code &&
+                    isWorkerPresentOnDay(w, shiftSession)
+                ).length;
+                const amDone = Boolean(act.morningPhotoTaken);
+                const pmDone = Boolean(act.afternoonPhotoTaken);
+                const isFullyVerified =
+                  shiftSession === 'morning_only'
+                    ? amDone
+                    : shiftSession === 'afternoon_only'
+                    ? pmDone
+                    : amDone && pmDone;
+                const isHalfVerified =
+                  shiftSession === 'full_day' &&
+                  ((amDone && !pmDone) || (!amDone && pmDone));
+
+                return (
+                  <button
+                    key={act.code}
+                    type="button"
+                    data-testid={`activity-progress-chip-${act.code}`}
+                    onClick={() => {
+                      if (!onUpdateActivity) return;
+                      if (shiftSession === 'morning_only') {
+                        onUpdateActivity(toggleActivityPhotoStatus(act, 'morning'));
+                      } else if (shiftSession === 'afternoon_only') {
+                        onUpdateActivity(toggleActivityPhotoStatus(act, 'afternoon'));
+                      } else {
+                        const nowTime = formatManilaTime();
+                        const nextState = !(amDone && pmDone);
+                        onUpdateActivity({
+                          ...act,
+                          morningPhotoTaken: nextState,
+                          morningPhotoTime: nextState
+                            ? act.morningPhotoTime || nowTime
+                            : undefined,
+                          afternoonPhotoTaken: nextState,
+                          afternoonPhotoTime: nextState
+                            ? act.afternoonPhotoTime || nowTime
+                            : undefined,
+                        });
+                      }
+                    }}
+                    title={`Activity ${act.code}: ${act.title} (${crewCount} Pax Present)`}
+                    className={`min-h-[38px] px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center justify-between gap-1 transition-colors cursor-pointer ${
+                      isFullyVerified
+                        ? 'bg-emerald-600 border-emerald-600 text-white'
+                        : isHalfVerified
+                        ? 'bg-amber-50 border-amber-300 text-amber-900'
+                        : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-100'
                     }`}
                   >
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900">
-                      Daily Safety Targets
-                    </h4>
-                    <p className="text-[11px] text-slate-500">
-                      {dailyProgress.safetyPassedCount} of {dailyProgress.safetyApplicableCount} OSHS items compliant
-                      {dailyProgress.safetyActionCount > 0
-                        ? ` · ${dailyProgress.safetyActionCount} Action Req`
-                        : ''}
-                    </p>
-                  </div>
-                </div>
-                <span
-                  data-testid="safety-targets-pct"
-                  className={`text-base sm:text-lg font-bold font-mono tabular-nums shrink-0 ${
-                    dailyProgress.safetyCompletionPct === 100
-                      ? 'text-emerald-700'
-                      : 'text-amber-700'
-                  }`}
-                >
-                  {dailyProgress.safetyCompletionPct}%
-                </span>
-              </div>
-
-              <div
-                role="progressbar"
-                aria-label="Daily Safety Targets Completion Percentage"
-                aria-valuenow={dailyProgress.safetyCompletionPct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="w-full h-2 rounded-full bg-slate-200 overflow-hidden"
-              >
-                <div
-                  className={`h-full transition-all duration-300 ${
-                    dailyProgress.safetyCompletionPct === 100
-                      ? 'bg-emerald-600'
-                      : 'bg-amber-600'
-                  }`}
-                  style={{ width: `${dailyProgress.safetyCompletionPct}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Interactive Safety Target Quick-Toggle & Edit/Add Pills */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold text-slate-500">
-                  Tap target to toggle · Tap pencil to edit:
-                </p>
-                <button
-                  type="button"
-                  data-testid="add-safety-target-btn"
-                  onClick={handleOpenAddSafetyTarget}
-                  className="min-h-[28px] px-2 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Plus className="w-3 h-3 shrink-0" />
-                  <span>Add Target</span>
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {safetyItems.map((item, idx) => {
-                  const isPass = item.status === 'pass';
-                  const shortLabel = getSafetyTargetShortLabel(item, idx);
-                  return (
-                    <div
-                      key={item.id}
-                      className={`min-h-[36px] rounded-lg border flex items-stretch overflow-hidden transition-colors ${
-                        isPass
-                          ? 'bg-white border-emerald-200 text-emerald-900'
-                          : 'bg-red-50 border-red-300 text-red-900'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        data-testid={`safety-target-chip-${item.id}`}
-                        onClick={() => {
-                          if (!onUpdateSafetyItem) return;
-                          onUpdateSafetyItem({
-                            ...item,
-                            status: isPass ? 'action_required' : 'pass',
-                          });
-                        }}
-                        title={`${item.title} (${isPass ? 'Compliant' : 'Action Required'})`}
-                        className="flex-1 min-w-0 px-2 py-1 text-[11px] font-semibold flex items-center justify-between gap-1 hover:bg-slate-50/80 transition-colors cursor-pointer text-left"
-                      >
-                        <span className="truncate">
-                          {idx + 1}. {shortLabel}
-                        </span>
-                        {isPass ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        ) : (
-                          <AlertTriangle className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        data-testid={`edit-safety-target-btn-${item.id}`}
-                        aria-label={`Edit safety target ${shortLabel}`}
-                        title={`Edit ${shortLabel}`}
-                        onClick={() => handleOpenEditSafetyTarget(item, idx)}
-                        className="px-1.5 border-l border-slate-200/80 text-slate-400 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                      >
-                        <Edit3 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: Site Activities & Photo Verification Progress */}
-          <div
-            data-testid="site-activities-card"
-            className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 flex flex-col justify-between gap-3"
-          >
-            <div className="space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      dailyProgress.siteActivitiesCompletionPct === 100
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-900 text-amber-400'
-                    }`}
-                  >
-                    <Layers className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900">
-                      Site Activities Progress (A–I)
-                    </h4>
-                    <p className="text-[11px] text-slate-500">
-                      Crew Manned: <strong className="text-slate-800 font-mono">{dailyProgress.activeActivitiesCount}/{dailyProgress.totalActivitiesCount}</strong> ({dailyProgress.activeActivitiesPct}%) · Photo Checks: <strong className="text-slate-800 font-mono">{dailyProgress.photoChecksCompleted}/{dailyProgress.photoChecksTotal}</strong> ({dailyProgress.photoVerificationPct}%)
-                    </p>
-                  </div>
-                </div>
-                <span
-                  data-testid="site-activities-pct"
-                  className={`text-base sm:text-lg font-bold font-mono tabular-nums shrink-0 ${
-                    dailyProgress.siteActivitiesCompletionPct === 100
-                      ? 'text-emerald-700'
-                      : 'text-slate-900'
-                  }`}
-                >
-                  {dailyProgress.siteActivitiesCompletionPct}%
-                </span>
-              </div>
-
-              <div
-                role="progressbar"
-                aria-label="Site Activities Completion Percentage"
-                aria-valuenow={dailyProgress.siteActivitiesCompletionPct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="w-full h-2 rounded-full bg-slate-200 overflow-hidden"
-              >
-                <div
-                  className={`h-full transition-all duration-300 ${
-                    dailyProgress.siteActivitiesCompletionPct === 100
-                      ? 'bg-emerald-600'
-                      : 'bg-slate-900'
-                  }`}
-                  style={{ width: `${dailyProgress.siteActivitiesCompletionPct}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Interactive Site Activity Quick-Check Chips (A-I) */}
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-semibold text-slate-500">
-                Tap activity (A–I) to mark AM/PM photo & task check:
-              </p>
-              <div className="grid grid-cols-3 sm:grid-cols-3 gap-1.5">
-                {activities.map((act) => {
-                  const crewCount = workers.filter(
-                    (w) =>
-                      w.activityCode === act.code &&
-                      isWorkerPresentOnDay(w, shiftSession)
-                  ).length;
-                  const amDone = Boolean(act.morningPhotoTaken);
-                  const pmDone = Boolean(act.afternoonPhotoTaken);
-                  const isFullyVerified =
-                    shiftSession === 'morning_only'
-                      ? amDone
-                      : shiftSession === 'afternoon_only'
-                      ? pmDone
-                      : amDone && pmDone;
-                  const isHalfVerified =
-                    shiftSession === 'full_day' &&
-                    ((amDone && !pmDone) || (!amDone && pmDone));
-
-                  return (
-                    <button
-                      key={act.code}
-                      type="button"
-                      data-testid={`activity-progress-chip-${act.code}`}
-                      onClick={() => {
-                        if (!onUpdateActivity) return;
-                        if (shiftSession === 'morning_only') {
-                          onUpdateActivity(toggleActivityPhotoStatus(act, 'morning'));
-                        } else if (shiftSession === 'afternoon_only') {
-                          onUpdateActivity(toggleActivityPhotoStatus(act, 'afternoon'));
-                        } else {
-                          const nowTime = formatManilaTime();
-                          const nextState = !(amDone && pmDone);
-                          onUpdateActivity({
-                            ...act,
-                            morningPhotoTaken: nextState,
-                            morningPhotoTime: nextState
-                              ? act.morningPhotoTime || nowTime
-                              : undefined,
-                            afternoonPhotoTaken: nextState,
-                            afternoonPhotoTime: nextState
-                              ? act.afternoonPhotoTime || nowTime
-                              : undefined,
-                          });
-                        }
-                      }}
-                      title={`Activity ${act.code}: ${act.title} (${crewCount} Pax Present)`}
-                      className={`min-h-[36px] px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center justify-between gap-1 transition-colors cursor-pointer ${
-                        isFullyVerified
-                          ? 'bg-emerald-600 border-emerald-600 text-white'
-                          : isHalfVerified
-                          ? 'bg-amber-50 border-amber-300 text-amber-900'
-                          : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span className="font-mono font-bold">
-                        {act.code} ({crewCount}p)
-                      </span>
-                      <span className="text-[10px] font-mono">
-                        {isFullyVerified
-                          ? 'Done'
-                          : isHalfVerified
-                          ? amDone
-                            ? 'AM'
-                            : 'PM'
-                          : 'Check'}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                    <span className="font-mono font-bold">
+                      {act.code} ({crewCount}p)
+                    </span>
+                    <span className="text-[10px] font-mono">
+                      {isFullyVerified
+                        ? 'Done'
+                        : isHalfVerified
+                        ? amDone
+                          ? 'AM'
+                          : 'PM'
+                        : 'Check'}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -933,19 +824,14 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         className="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5"
       >
         <div className="flex items-center justify-between gap-2 mb-3">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">
-              Live Position Headcount ({metadata.companyTag}- ADMIN = {totalPresent} Pax)
-            </h3>
-            <p className="text-xs text-slate-500">
-              Showing daily attendance headcount ({metadata.dateFormatted} · Asia/Manila) · Tap any position to filter
-            </p>
-          </div>
+          <h3 className="text-sm font-bold text-slate-900">
+            Daily Attendance
+          </h3>
           {selectedPosition !== 'ALL' && (
             <button
               type="button"
               onClick={() => setSelectedPosition('ALL')}
-              className="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
+              className="min-h-[36px] px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
             >
               Show All ({totalPresent} Pax)
             </button>
@@ -1087,10 +973,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
-            aria-label="Search workers by name or role"
+            aria-label="Search workers by name, position, or designation"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search worker name (e.g. Baring, Ricky, Alfi) or position..."
+            placeholder="Search worker name, position, or designation..."
             className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 focus:border-amber-600 focus:outline-none"
           />
         </div>
@@ -1133,8 +1019,27 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         </div>
       </div>
 
-      {/* Worker Roster Cards (with Full Day + Morning/Afternoon Controls) */}
+      {/* Detailed Worker Profile & Attendance Roster Cards */}
       <section aria-label="Workers Attendance List" className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">
+              Worker Profiles & Daily Roster ({filteredWorkers.length} Shown)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Name, Position & Designation · Add, edit, or delete profiles anytime
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleOpenAddModal}
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>New Profile</span>
+          </button>
+        </div>
+
         {filteredWorkers.length === 0 ? (
           <div className="rounded-2xl bg-white border border-slate-200 p-8 text-center">
             <p className="text-base font-semibold text-slate-800">
@@ -1171,82 +1076,100 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
               return (
                 <div
                   key={worker.id}
+                  data-testid={`worker-profile-card-${worker.id}`}
                   className={`rounded-2xl border p-4 transition-colors flex flex-col justify-between gap-3 ${
                     isPresentToday
                       ? 'bg-white border-slate-200'
-                      : 'bg-slate-50 border-slate-200/70 opacity-85'
+                      : 'bg-slate-50 border-slate-200/70 opacity-90'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="text-base font-bold text-slate-900 truncate">
-                          {worker.name}
-                        </h4>
-                        <span aria-hidden="true" className="text-slate-300">
-                          ·
-                        </span>
-                        <span className="text-xs font-semibold text-amber-700 whitespace-nowrap">
-                          Activity {worker.activityCode}
-                          {assignedActivity?.hasSubGroups
-                            ? ` (Grp ${worker.subGroup})`
-                            : ''}
-                        </span>
+                  <div className="space-y-2.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="text-base font-bold text-slate-900 truncate">
+                            {worker.name}
+                          </h4>
+                          <span aria-hidden="true" className="text-slate-300">
+                            ·
+                          </span>
+                          <span
+                            data-testid={`worker-activity-badge-${worker.id}`}
+                            className={`text-xs font-semibold whitespace-nowrap ${
+                              worker.activityCode ? 'text-amber-700' : 'text-slate-500'
+                            }`}
+                          >
+                            {worker.activityCode
+                              ? `Activity ${worker.activityCode}${
+                                  assignedActivity?.hasSubGroups
+                                    ? ` (Grp ${worker.subGroup})`
+                                    : ''
+                                }`
+                              : 'No Task'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 mt-0.5 font-medium">
+                          <span>
+                            Designation:{' '}
+                            <strong className="text-slate-800">
+                              {worker.roleLabel || worker.position}
+                            </strong>
+                          </span>
+                          <span aria-hidden="true"> · </span>
+                          <span className="text-slate-500">
+                            Category: {worker.position}
+                          </span>
+                          {isHalfDay && (
+                            <>
+                              <span aria-hidden="true"> · </span>
+                              <span className="font-semibold text-amber-700">
+                                {amStatus === 'present'
+                                  ? 'Morning Only (Absent PM)'
+                                  : 'Afternoon Only (Absent AM)'}
+                              </span>
+                            </>
+                          )}
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        <span>{worker.position}</span>
-                        {worker.roleLabel && (
-                          <>
-                            <span aria-hidden="true"> · </span>
-                            <span>DMR tag: "{worker.roleLabel}"</span>
-                          </>
-                        )}
-                        {isHalfDay && (
-                          <>
-                            <span aria-hidden="true"> · </span>
-                            <span className="font-semibold text-amber-700">
-                              {amStatus === 'present'
-                                ? 'Morning Only (Absent PM)'
-                                : 'Afternoon Only (Absent AM)'}
-                            </span>
-                          </>
-                        )}
-                      </p>
-                    </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setEditingWorker({ ...worker })}
-                        aria-label={`Edit ${worker.name}`}
-                        className="min-h-[44px] min-w-[44px] rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        data-testid={`delete-worker-btn-${worker.id}`}
-                        onClick={() =>
-                          setConfirmDialog(
-                            createDeleteConfirmation(
-                              'Worker',
-                              `${worker.name} (${worker.position})`,
-                              () => onDeleteWorker(worker.id),
-                              'Delete Worker'
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          data-testid={`edit-worker-btn-${worker.id}`}
+                          onClick={() => handleOpenEditWorkerModal(worker)}
+                          aria-label={`Edit ${worker.name}`}
+                          title="Edit worker profile (Name, Position, Designation)"
+                          className="min-h-[40px] px-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80 flex items-center gap-1 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`delete-worker-btn-${worker.id}`}
+                          onClick={() =>
+                            setConfirmDialog(
+                              createDeleteConfirmation(
+                                'Worker Profile',
+                                `${worker.name} (${worker.position})`,
+                                () => onDeleteWorker(worker.id),
+                                'Delete Profile'
+                              )
                             )
-                          )
-                        }
-                        aria-label={`Remove ${worker.name}`}
-                        className="min-h-[44px] min-w-[44px] rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                          }
+                          aria-label={`Remove ${worker.name}`}
+                          title="Delete worker profile"
+                          className="min-h-[40px] min-w-[40px] rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
                   {/* Activity quick selector & Attendance status buttons stacked cleanly */}
                   <div className="space-y-2.5 pt-2.5 border-t border-slate-100">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 sm:gap-2">
                       <label
                         htmlFor={`act-select-${worker.id}`}
                         className="text-xs font-medium text-slate-500 shrink-0"
@@ -1263,8 +1186,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                             activityCode: e.target.value,
                           })
                         }
-                        className="flex-1 min-w-0 min-h-[40px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 truncate"
+                        className="flex-1 min-w-0 min-h-[38px] sm:min-h-[40px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 truncate"
                       >
+                        <option value="">Unassigned (No Task)</option>
                         {activities.map((act) => (
                           <option key={act.code} value={act.code}>
                             {act.code}) {act.title}
@@ -1282,11 +1206,27 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                               subGroup: Number(e.target.value),
                             })
                           }
-                          className="min-h-[40px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 shrink-0"
+                          className="min-h-[38px] sm:min-h-[40px] px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 shrink-0"
                         >
                           <option value={1}>Grp 1</option>
                           <option value={2}>Grp 2</option>
                         </select>
+                      )}
+
+                      {worker.activityCode && (
+                        <button
+                          type="button"
+                          data-testid={`remove-worker-task-btn-${worker.id}`}
+                          onClick={() =>
+                            onUpdateWorker(unassignWorkerFromActivity(worker))
+                          }
+                          aria-label={`Remove task for ${worker.name}`}
+                          title="Remove assigned task"
+                          className="min-h-[38px] sm:min-h-[40px] px-2 sm:px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-red-50 hover:border-red-200 hover:text-red-700 text-slate-600 text-[11px] sm:text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5 shrink-0" />
+                          <span>Remove</span>
+                        </button>
                       )}
                     </div>
 
@@ -1349,7 +1289,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         )}
       </section>
 
-      {/* Add Worker Modal */}
+      {/* Add Worker Profile Modal */}
       {showAddModal && (
         <div
           role="dialog"
@@ -1357,14 +1297,19 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           aria-labelledby="add-worker-modal-title"
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4"
         >
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white p-6 border border-slate-200 shadow-xl">
+          <div className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-white p-5 sm:p-6 border border-slate-200 shadow-xl max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3
-                id="add-worker-modal-title"
-                className="text-lg font-bold text-slate-900"
-              >
-                Add Worker to Workers List
-              </h3>
+              <div>
+                <h3
+                  id="add-worker-modal-title"
+                  className="text-lg font-bold text-slate-900"
+                >
+                  Create Worker Profile
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Add Name, Position, and Designation
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
@@ -1382,67 +1327,71 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 </p>
               )}
 
-              <div>
-                <label
-                  htmlFor="new-worker-name"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Worker Name
-                </label>
-                <input
-                  id="new-worker-name"
-                  type="text"
-                  value={newName}
-                  onChange={(e) => {
-                    setNewName(e.target.value);
-                    setFormError('');
-                  }}
-                  placeholder="e.g. Jerome"
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-900 focus:border-amber-600 focus:outline-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="new-worker-name"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Worker Name *
+                  </label>
+                  <input
+                    id="new-worker-name"
+                    type="text"
+                    value={newName}
+                    onChange={(e) => {
+                      setNewName(e.target.value);
+                      setFormError('');
+                    }}
+                    placeholder="e.g. Jerome"
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-900 focus:border-amber-600 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="new-worker-position"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Position *
+                  </label>
+                  <select
+                    id="new-worker-position"
+                    value={newPosition}
+                    onChange={(e) =>
+                      handlePositionChangeInForm(
+                        e.target.value as PositionCategory
+                      )
+                    }
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-900 focus:border-amber-600 focus:outline-none"
+                  >
+                    {POSITION_CATEGORIES.map((pos) => (
+                      <option key={pos} value={pos}>
+                        {pos}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="new-worker-position"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Official Position Category (for DMR Count)
-                </label>
-                <select
-                  id="new-worker-position"
-                  value={newPosition}
-                  onChange={(e) =>
-                    handlePositionChangeInForm(e.target.value as PositionCategory)
-                  }
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-900 focus:border-amber-600 focus:outline-none"
-                >
-                  {POSITION_CATEGORIES.map((pos) => (
-                    <option key={pos} value={pos}>
-                      {pos}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label
+                    htmlFor="new-worker-role-label"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Designation
+                  </label>
+                  <input
+                    id="new-worker-role-label"
+                    type="text"
+                    value={newRoleLabel}
+                    onChange={(e) => setNewRoleLabel(e.target.value)}
+                    placeholder="e.g. LABOR/façade, installer/facade"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900 focus:border-amber-600 focus:outline-none"
+                  />
+                </div>
 
-              <div>
-                <label
-                  htmlFor="new-worker-role-label"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Activity Role Suffix (leave blank for Admin/Supervisor names)
-                </label>
-                <input
-                  id="new-worker-role-label"
-                  type="text"
-                  value={newRoleLabel}
-                  onChange={(e) => setNewRoleLabel(e.target.value)}
-                  placeholder="e.g. labor, installer, welder"
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-900 focus:border-amber-600 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="new-worker-activity"
@@ -1454,8 +1403,9 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     id="new-worker-activity"
                     value={newActivityCode}
                     onChange={(e) => setNewActivityCode(e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
                   >
+                    <option value="">Unassigned (No Task)</option>
                     {activities.map((a) => (
                       <option key={a.code} value={a.code}>
                         Activity {a.code}
@@ -1475,7 +1425,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                     id="new-worker-group"
                     value={newSubGroup}
                     onChange={(e) => setNewSubGroup(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
                   >
                     <option value={1}>Group 1</option>
                     <option value={2}>Group 2</option>
@@ -1493,9 +1443,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 </button>
                 <button
                   type="submit"
+                  data-testid="save-new-worker-profile-btn"
                   className="flex-1 min-h-[44px] rounded-xl bg-amber-600 hover:bg-amber-700 text-sm font-semibold text-white cursor-pointer"
                 >
-                  Save Worker
+                  Save Worker Profile
                 </button>
               </div>
             </form>
@@ -1503,7 +1454,7 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
         </div>
       )}
 
-      {/* Edit Worker Modal */}
+      {/* Edit Worker Profile Modal */}
       {editingWorker && (
         <div
           role="dialog"
@@ -1511,14 +1462,19 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
           aria-labelledby="edit-worker-modal-title"
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4"
         >
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white p-6 border border-slate-200 shadow-xl">
+          <div className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-white p-5 sm:p-6 border border-slate-200 shadow-xl max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3
-                id="edit-worker-modal-title"
-                className="text-lg font-bold text-slate-900"
-              >
-                Edit Worker Details
-              </h3>
+              <div>
+                <h3
+                  id="edit-worker-modal-title"
+                  className="text-lg font-bold text-slate-900"
+                >
+                  Edit Worker Profile
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Update Name, Position, and Designation
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setEditingWorker(null)}
@@ -1530,72 +1486,149 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
             </div>
 
             <form onSubmit={handleSaveEditWorker} className="mt-4 space-y-4">
-              <div>
-                <label
-                  htmlFor="edit-worker-name"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Worker Name
-                </label>
-                <input
-                  id="edit-worker-name"
-                  type="text"
-                  value={editingWorker.name}
-                  onChange={(e) =>
-                    setEditingWorker({ ...editingWorker, name: e.target.value })
-                  }
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="edit-worker-name"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Worker Name *
+                  </label>
+                  <input
+                    id="edit-worker-name"
+                    type="text"
+                    value={editingWorker.name}
+                    onChange={(e) =>
+                      setEditingWorker({
+                        ...editingWorker,
+                        name: e.target.value,
+                      })
+                    }
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="edit-worker-position"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Position Category *
+                  </label>
+                  <select
+                    id="edit-worker-position"
+                    value={editingWorker.position}
+                    onChange={(e) =>
+                      setEditingWorker({
+                        ...editingWorker,
+                        position: e.target.value as PositionCategory,
+                      })
+                    }
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
+                  >
+                    {POSITION_CATEGORIES.map((pos) => (
+                      <option key={pos} value={pos}>
+                        {pos}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="edit-worker-position"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Position Category
-                </label>
-                <select
-                  id="edit-worker-position"
-                  value={editingWorker.position}
-                  onChange={(e) =>
-                    setEditingWorker({
-                      ...editingWorker,
-                      position: e.target.value as PositionCategory,
-                    })
-                  }
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
-                >
-                  {POSITION_CATEGORIES.map((pos) => (
-                    <option key={pos} value={pos}>
-                      {pos}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label
+                    htmlFor="edit-worker-role"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Designation
+                  </label>
+                  <input
+                    id="edit-worker-role"
+                    type="text"
+                    value={editingWorker.roleLabel}
+                    onChange={(e) =>
+                      setEditingWorker({
+                        ...editingWorker,
+                        roleLabel: e.target.value,
+                      })
+                    }
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
+                  />
+                </div>
 
-              <div>
-                <label
-                  htmlFor="edit-worker-role"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Activity Role Suffix (e.g. labor, installer, welder)
-                </label>
-                <input
-                  id="edit-worker-role"
-                  type="text"
-                  value={editingWorker.roleLabel}
-                  onChange={(e) =>
-                    setEditingWorker({
-                      ...editingWorker,
-                      roleLabel: e.target.value,
-                    })
-                  }
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
-                />
+                <div>
+                  <label
+                    htmlFor="edit-worker-activity"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Assigned Activity
+                  </label>
+                  <select
+                    id="edit-worker-activity"
+                    value={editingWorker.activityCode}
+                    onChange={(e) =>
+                      setEditingWorker({
+                        ...editingWorker,
+                        activityCode: e.target.value,
+                      })
+                    }
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
+                  >
+                    <option value="">Unassigned (No Task)</option>
+                    {activities.map((a) => (
+                      <option key={a.code} value={a.code}>
+                        Activity {a.code}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="edit-worker-group"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Sub-Group
+                  </label>
+                  <select
+                    id="edit-worker-group"
+                    value={editingWorker.subGroup}
+                    onChange={(e) =>
+                      setEditingWorker({
+                        ...editingWorker,
+                        subGroup: Number(e.target.value),
+                      })
+                    }
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
+                  >
+                    <option value={1}>Group 1</option>
+                    <option value={2}>Group 2</option>
+                  </select>
+                </div>
               </div>
 
               <div className="flex items-center gap-2 pt-2">
+                <button
+                  type="button"
+                  data-testid="modal-delete-worker-btn"
+                  onClick={() => {
+                    const targetWorker = editingWorker;
+                    setEditingWorker(null);
+                    setConfirmDialog(
+                      createDeleteConfirmation(
+                        'Worker Profile',
+                        `${targetWorker.name} (${targetWorker.position})`,
+                        () => onDeleteWorker(targetWorker.id),
+                        'Delete Profile'
+                      )
+                    );
+                  }}
+                  className="min-h-[44px] px-3.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setEditingWorker(null)}
@@ -1605,219 +1638,10 @@ export const AttendanceTab: React.FC<AttendanceTabProps> = ({
                 </button>
                 <button
                   type="submit"
+                  data-testid="save-edit-worker-profile-btn"
                   className="flex-1 min-h-[44px] rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white cursor-pointer"
                 >
-                  Update Worker
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Add / Edit Daily Safety Target Modal */}
-      {isSafetyTargetModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="safety-target-modal-title"
-          data-testid="safety-target-modal"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4"
-        >
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white p-5 sm:p-6 border border-slate-200 shadow-xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <h3
-                  id="safety-target-modal-title"
-                  className="text-base font-bold text-slate-900"
-                >
-                  {editingSafetyTargetId
-                    ? 'Edit Daily Safety Target'
-                    : 'Add Daily Safety Target'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsSafetyTargetModalOpen(false)}
-                aria-label="Close safety target modal"
-                className="min-h-[40px] min-w-[40px] -mr-1 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveSafetyTarget} className="mt-3.5 space-y-3.5">
-              {targetFormError && (
-                <p className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
-                  {targetFormError}
-                </p>
-              )}
-
-              <div>
-                <label
-                  htmlFor="safety-target-short-label"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Target Short Label (Chip Name)
-                </label>
-                <input
-                  id="safety-target-short-label"
-                  data-testid="safety-target-short-label-input"
-                  type="text"
-                  value={targetShortLabel}
-                  onChange={(e) => {
-                    setTargetShortLabel(e.target.value);
-                    setTargetFormError('');
-                  }}
-                  placeholder="e.g. Gondola Check, PPE & Vest"
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900 focus:border-amber-600 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="safety-target-title"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Full Target Content / OSHS Requirement
-                </label>
-                <input
-                  id="safety-target-title"
-                  data-testid="safety-target-title-input"
-                  type="text"
-                  value={targetTitle}
-                  onChange={(e) => {
-                    setTargetTitle(e.target.value);
-                    setTargetFormError('');
-                  }}
-                  placeholder="e.g. Gondola wire rope, secondary brake & limit switch check"
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900 focus:border-amber-600 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="safety-target-category"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
-                  >
-                    Safety Category
-                  </label>
-                  <select
-                    id="safety-target-category"
-                    value={targetCategory}
-                    onChange={(e) =>
-                      setTargetCategory(
-                        e.target.value as SafetyChecklistItem['category']
-                      )
-                    }
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-900"
-                  >
-                    {SAFETY_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="safety-target-status"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
-                  >
-                    Target Status
-                  </label>
-                  <select
-                    id="safety-target-status"
-                    value={targetStatus}
-                    onChange={(e) =>
-                      setTargetStatus(e.target.value as SafetyCheckStatus)
-                    }
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-900"
-                  >
-                    <option value="pass">Compliant (Safe)</option>
-                    <option value="action_required">Action Required</option>
-                    <option value="na">N/A</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="safety-target-area"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Assigned Floor / Site Area
-                </label>
-                <input
-                  id="safety-target-area"
-                  type="text"
-                  value={targetArea}
-                  onChange={(e) => setTargetArea(e.target.value)}
-                  placeholder="e.g. 33rd & 34th Flr / Front Elevation"
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="safety-target-remarks"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Remarks / Inspection Notes
-                </label>
-                <input
-                  id="safety-target-remarks"
-                  type="text"
-                  value={targetRemarks}
-                  onChange={(e) => setTargetRemarks(e.target.value)}
-                  placeholder="e.g. Inspected and verified compliant at 7:00 AM"
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-900"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 pt-2">
-                {editingSafetyTargetId && onDeleteSafetyItem && (
-                  <button
-                    type="button"
-                    data-testid="delete-safety-target-btn"
-                    onClick={() => {
-                      const targetIdToDelete = editingSafetyTargetId;
-                      setConfirmDialog(
-                        createDeleteConfirmation(
-                          'Safety Target',
-                          targetShortLabel || targetTitle,
-                          () => {
-                            onDeleteSafetyItem(targetIdToDelete);
-                            setIsSafetyTargetModalOpen(false);
-                          },
-                          'Delete Target'
-                        )
-                      );
-                    }}
-                    className="min-h-[42px] px-3 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 flex items-center gap-1 cursor-pointer shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setIsSafetyTargetModalOpen(false)}
-                  className="flex-1 min-h-[42px] rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  data-testid="save-safety-target-btn"
-                  className="flex-1 min-h-[42px] rounded-xl bg-amber-600 hover:bg-amber-700 text-sm font-semibold text-white cursor-pointer"
-                >
-                  {editingSafetyTargetId ? 'Save Changes' : 'Add Target'}
+                  Update Profile
                 </button>
               </div>
             </form>

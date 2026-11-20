@@ -19,16 +19,16 @@ import {
 
 describe('historicalDmrLogic', () => {
   it('calculates standard 8-hour shift and overtime man-hours accurately', () => {
-    // 17 workers present by default
+    // 21 workers present by default
     const result = calculateDailyManHours(INITIAL_WORKERS, 2); // 2 hrs OT per worker
-    assert.equal(result.presentCount, 17);
-    assert.equal(result.absentCount, 2); // 17 present, 2 off-duty standby
-    assert.equal(result.regularHours, 17 * 8); // 136 hrs
-    assert.equal(result.otHours, 17 * 2); // 34 hrs
-    assert.equal(result.totalHours, 170); // 136 + 34
-    assert.equal(result.positionCounts['Labor'], 6);
-    assert.equal(result.positionCounts['Installer'], 2);
-    assert.equal(result.positionCounts['Foreman'], 2);
+    assert.equal(result.presentCount, 21);
+    assert.equal(result.absentCount, 0);
+    assert.equal(result.regularHours, 21 * 8); // 168 hrs
+    assert.equal(result.otHours, 21 * 2); // 42 hrs
+    assert.equal(result.totalHours, 210); // 168 + 42
+    assert.equal(result.positionCounts['Labor'], 8);
+    assert.equal(result.positionCounts['Installer'], 3);
+    assert.equal(result.positionCounts['Foreman'], 1);
   });
 
   it('creates a full historical snapshot with cumulative safe hours and report text', () => {
@@ -44,13 +44,13 @@ describe('historicalDmrLogic', () => {
     });
 
     assert.equal(snapshot.dateKey, '2026-10-31');
-    assert.equal(snapshot.totalPresent, 17);
-    assert.equal(snapshot.standardHours, 136);
-    assert.equal(snapshot.cumulativeSafeHours, 42800 + 136);
+    assert.equal(snapshot.totalPresent, 21);
+    assert.equal(snapshot.standardHours, 168);
+    assert.equal(snapshot.cumulativeSafeHours, 42800 + 168);
     assert.equal(snapshot.safetyComplianceScore, '7/7 Compliant');
     assert.equal(snapshot.incidentCount, 0);
     assert.ok(snapshot.reportText.includes('_VERTEX   CENTRAL'));
-    assert.ok(snapshot.reportText.includes('17'));
+    assert.ok(snapshot.reportText.includes('21'));
   });
 
   it('generates seed historical records spanning multiple working days with zero LTIs', () => {
