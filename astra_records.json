@@ -1,18 +1,18 @@
 {
   "pinCode": "133702",
-  "lastSyncedAt": "10:22 PM",
+  "lastSyncedAt": "10:29 PM",
   "pinApproved": true,
   "payload": {
-    "savedAtMs": 1795184559955,
+    "savedAtMs": 1795789775845,
     "metadata": {
       "greeting": "Good Morning ACDC",
       "companyTag": "ACDC",
       "projectName": "VERTEX   CENTRAL",
       "subject": "Daily Manpower Report",
       "dateFormatted": "Nov.15,2026",
-      "weather": "LIGHT RAIN (27°C)",
-      "morningWeather": "LIGHT RAIN (27°C)",
-      "afternoonWeather": "LIGHT RAIN (27°C)"
+      "weather": "CLOUDY / OVERCAST (26°C)",
+      "morningWeather": "CLOUDY / OVERCAST (26°C)",
+      "afternoonWeather": "CLOUDY / OVERCAST (26°C)"
     },
     "workers": [
       {
@@ -26,7 +26,9 @@
         "skills": [
           "Tool & Material Inventory",
           "Chemical SDS Storage"
-        ]
+        ],
+        "morningStatus": "present",
+        "afternoonStatus": "present"
       },
       {
         "id": "w-reneil",
@@ -48,7 +50,7 @@
         "position": "Labor",
         "roleLabel": "LABOR/façade",
         "status": "present",
-        "activityCode": "A",
+        "activityCode": "",
         "subGroup": 1,
         "skills": [
           "ACP Cladding Assistance",

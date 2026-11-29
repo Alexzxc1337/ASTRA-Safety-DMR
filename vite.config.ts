@@ -33,6 +33,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: null,
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
         manifest: {
           id: './',
@@ -40,10 +41,17 @@ export default defineConfig(() => {
           short_name: 'ACDC DMR',
           description: 'Mobile-first PWA for Safety Officer Daily Routine Inspection and Daily Manpower Report generation.',
           theme_color: '#0f172a',
-          background_color: '#f8fafc',
+          background_color: '#f6f7f5',
           display: 'standalone',
+          orientation: 'portrait',
           start_url: './',
           scope: './',
+          categories: ['business', 'productivity'],
+          shortcuts: [
+            { name: 'DMR Calendar', short_name: 'Calendar', url: './?tab=calendar' },
+            { name: 'Workers', short_name: 'Workers', url: './?tab=attendance' },
+            { name: 'Incident Report', short_name: 'Incidents', url: './?tab=incidents' },
+          ],
           icons: [
             {
               src: 'pwa-192x192.png',
@@ -100,8 +108,9 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: false,
+          enabled: true,
           type: 'module',
+          navigateFallback: 'index.html',
         },
       }),
     ],
@@ -113,6 +122,7 @@ export default defineConfig(() => {
     server: {
       hmr: false,
       watch: null,
+      allowedHosts: true,
     },
   };
 });

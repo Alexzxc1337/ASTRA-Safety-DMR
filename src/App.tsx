@@ -92,6 +92,19 @@ type ActiveTab =
   | 'notes'
   | 'report';
 
+const APP_TABS: ActiveTab[] = ['attendance', 'activities', 'calendar', 'incidents', 'notes', 'report'];
+
+/** PWA shortcuts and shared links land on the right tab (?tab=calendar). */
+const readInitialTab = (): ActiveTab => {
+  try {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab && (APP_TABS as string[]).includes(tab)) return tab as ActiveTab;
+  } catch {
+    // Ignore malformed URLs
+  }
+  return 'attendance';
+};
+
 const STORAGE_KEYS = {
   WORKERS: 'acdc_dmr_workers_v2',
   ACTIVITIES: 'acdc_dmr_activities_v1',
@@ -113,7 +126,7 @@ const STORAGE_KEYS = {
 };
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('attendance');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(readInitialTab);
   const [shiftSession, setShiftSession] = useState<ShiftSession>('full_day');
   const [quickCopied, setQuickCopied] = useState(false);
 
@@ -1304,10 +1317,10 @@ export default function App() {
       onKeyDownCapture={handleProtectedWorkspaceCapture}
       onSubmitCapture={handleProtectedWorkspaceCapture}
       onFocusCapture={handleProtectedWorkspaceCapture}
-      className="min-h-screen flex flex-col bg-slate-50 text-slate-900 pb-20 lg:pb-10"
+      className="min-h-screen flex flex-col bg-field-bg text-field-ink pb-bottom-nav lg:pb-10"
     >
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-30 h-14 sm:h-16 bg-slate-900 text-white border-b border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-6">
+      <header className="sticky top-0 z-30 min-h-12 sm:min-h-14 bg-slate-900 text-white border-b border-slate-800 pt-safe px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-6">
         {/* Zone 1: Single text element wordmark */}
         <a
           href="#top"
@@ -1315,15 +1328,16 @@ export default function App() {
             e.preventDefault();
             handleSelectTab('attendance');
           }}
-          className="text-sm sm:text-lg font-bold tracking-tight text-white whitespace-nowrap truncate min-w-0"
+          className="text-[13px] sm:text-lg font-bold tracking-tight text-white whitespace-nowrap truncate min-w-0"
         >
-          ASTRA Safety & DMR
+          <span className="sm:hidden">ASTRA DMR</span>
+          <span className="hidden sm:inline">ASTRA Safety &amp; DMR</span>
         </a>
 
         {/* Zone 2: Clean single-line text navigation links on desktop */}
         <nav
           aria-label="Primary Workspace Navigation"
-          className="hidden md:flex items-center gap-4 lg:gap-5 text-sm font-medium text-slate-300"
+          className="hidden lg:flex items-center gap-3 xl:gap-5 text-xs xl:text-sm font-medium text-slate-100 min-w-0 overflow-x-auto no-scrollbar"
         >
           <button
             type="button"
@@ -1429,12 +1443,14 @@ export default function App() {
             {quickCopied ? (
               <>
                 <Check className="w-4 h-4 text-white shrink-0" />
-                <span>Copied ({totalPresent} Pax)</span>
+                <span className="hidden sm:inline">Copied</span>
+                <span className="tabular-nums">({totalPresent})</span>
               </>
             ) : (
               <>
                 <ClipboardCopy className="w-4 h-4 text-white shrink-0" />
-                <span>Copy DMR ({totalPresent} Pax)</span>
+                <span className="hidden sm:inline">Copy DMR</span>
+                <span className="tabular-nums">({totalPresent})</span>
               </>
             )}
           </button>
@@ -1447,9 +1463,9 @@ export default function App() {
         onChangeCapture={handleProtectedWorkspaceCapture}
         onKeyDownCapture={handleProtectedWorkspaceCapture}
         onSubmitCapture={handleProtectedWorkspaceCapture}
-        className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-6 space-y-4"
+        className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4 pb-6 space-y-3 sm:space-y-4"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 lg:gap-6 items-start">
           {/* Left / Primary Column */}
           <div
             className={`${
@@ -1645,19 +1661,19 @@ export default function App() {
       {/* Fixed Bottom Navigation Tab Bar for Android / iOS Native App Feel */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 grid grid-cols-6 items-center h-16 pb-safe px-0.5"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-field-surface border-t border-field-line grid grid-cols-6 items-stretch h-14 pb-safe px-0.5"
       >
         <button
           type="button"
           onClick={() => handleSelectTab('attendance')}
-          className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
+          className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors duration-150 cursor-pointer ${
             activeTab === 'attendance'
-              ? 'text-amber-700 font-bold'
-              : 'text-slate-500 hover:text-slate-900 font-medium'
+              ? 'text-field-accent font-bold'
+              : 'text-slate-600 hover:text-field-ink font-medium'
           }`}
         >
           <Users className="w-5 h-5" />
-          <span className="text-[9px] tracking-tight mt-0.5 whitespace-nowrap">
+          <span className="text-[11px] font-semibold leading-none tracking-tight mt-0.5 whitespace-nowrap">
             Workers
           </span>
         </button>
@@ -1665,14 +1681,14 @@ export default function App() {
         <button
           type="button"
           onClick={() => handleSelectTab('activities')}
-          className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
+          className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors duration-150 cursor-pointer ${
             activeTab === 'activities'
-              ? 'text-amber-700 font-bold'
-              : 'text-slate-500 hover:text-slate-900 font-medium'
+              ? 'text-field-accent font-bold'
+              : 'text-slate-600 hover:text-field-ink font-medium'
           }`}
         >
           <Layers className="w-5 h-5" />
-          <span className="text-[9px] tracking-tight mt-0.5 whitespace-nowrap">
+          <span className="text-[11px] font-semibold leading-none tracking-tight mt-0.5 whitespace-nowrap">
             Activities
           </span>
         </button>
@@ -1681,14 +1697,14 @@ export default function App() {
           type="button"
           onClick={() => handleSelectTab('calendar')}
           data-testid="mobile-nav-dmr-calendar"
-          className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
+          className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors duration-150 cursor-pointer ${
             activeTab === 'calendar'
-              ? 'text-amber-700 font-bold'
-              : 'text-slate-500 hover:text-slate-900 font-medium'
+              ? 'text-field-accent font-bold'
+              : 'text-slate-600 hover:text-field-ink font-medium'
           }`}
         >
           <CalendarIcon className="w-5 h-5" />
-          <span className="text-[9px] tracking-tight mt-0.5 whitespace-nowrap">
+          <span className="text-[11px] font-semibold leading-none tracking-tight mt-0.5 whitespace-nowrap">
             Calendar
           </span>
         </button>
@@ -1697,14 +1713,14 @@ export default function App() {
           type="button"
           onClick={() => handleSelectTab('incidents')}
           data-testid="mobile-nav-dole-incidents"
-          className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
+          className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors duration-150 cursor-pointer ${
             activeTab === 'incidents'
-              ? 'text-amber-700 font-bold'
-              : 'text-slate-500 hover:text-slate-900 font-medium'
+              ? 'text-field-accent font-bold'
+              : 'text-slate-600 hover:text-field-ink font-medium'
           }`}
         >
           <FileWarning className="w-5 h-5" />
-          <span className="text-[9px] tracking-tight mt-0.5 whitespace-nowrap">
+          <span className="text-[11px] font-semibold leading-none tracking-tight mt-0.5 whitespace-nowrap">
             IR ({doleIncidents.length})
           </span>
         </button>
@@ -1713,14 +1729,14 @@ export default function App() {
           type="button"
           onClick={() => handleSelectTab('notes')}
           data-testid="mobile-nav-officer-notes"
-          className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
+          className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors duration-150 cursor-pointer ${
             activeTab === 'notes'
-              ? 'text-amber-700 font-bold'
-              : 'text-slate-500 hover:text-slate-900 font-medium'
+              ? 'text-field-accent font-bold'
+              : 'text-slate-600 hover:text-field-ink font-medium'
           }`}
         >
           <NotebookPen className="w-5 h-5" />
-          <span className="text-[9px] tracking-tight mt-0.5 whitespace-nowrap">
+          <span className="text-[11px] font-semibold leading-none tracking-tight mt-0.5 whitespace-nowrap">
             Notes
           </span>
         </button>
@@ -1728,14 +1744,14 @@ export default function App() {
         <button
           type="button"
           onClick={() => handleSelectTab('report')}
-          className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
+          className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors duration-150 cursor-pointer ${
             activeTab === 'report'
-              ? 'text-amber-700 font-bold'
-              : 'text-slate-500 hover:text-slate-900 font-medium'
+              ? 'text-field-accent font-bold'
+              : 'text-slate-600 hover:text-field-ink font-medium'
           }`}
         >
           <FileText className="w-5 h-5" />
-          <span className="text-[9px] tracking-tight mt-0.5 whitespace-nowrap">
+          <span className="text-[11px] font-semibold leading-none tracking-tight mt-0.5 whitespace-nowrap">
             DMR
           </span>
         </button>
